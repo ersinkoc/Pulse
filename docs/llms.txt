@@ -1,0 +1,161 @@
+# @oxog/pulse
+
+> Reactive signals & streams library with TC39 compliance and micro-kernel plugin architecture - part of @oxog ecosystem
+
+## Install
+
+```bash
+npm install @oxog/pulse
+```
+
+## Dependencies
+
+Part of the @oxog ecosystem:
+- `@oxog/plugin` - Micro-kernel plugin system
+- `@oxog/emitter` - Type-safe event emitter
+- `@oxog/types` - Shared TypeScript utilities
+
+## Basic Usage
+
+```typescript
+import { signal, computed, effect } from '@oxog/pulse';
+
+const count = signal(0);
+const doubled = computed(() => count.get() * 2);
+
+effect(() => console.log(doubled.get()));
+count.set(5); // logs: 10
+```
+
+## API Summary
+
+### Signals (TC39 Compliant)
+- `signal(initialValue, options?)` - Create reactive signal
+- `computed(fn, options?)` - Create derived computation
+- `effect(fn)` - Create auto-tracking side effect
+- `untracked(fn)` - Read without dependency tracking
+- `batch(fn)` - Group updates into single flush
+
+### Streams (RxJS Alternative)
+- `stream<T>()` - Create push-based reactive stream
+- `pipe(source, ...operators)` - Functional composition
+- `merge(...streams)` - Merge multiple streams
+- `combineLatest(...streams)` - Combine latest values
+
+### Bridge
+- `signal.toStream()` - Convert signal to stream
+- `stream.toSignal(initial)` - Convert stream to signal
+
+### Signal Access (Dual API)
+- `.get()` / `.set(value)` - TC39 standard methods
+- `.value` - Property accessor (Preact/Vue style)
+- `.update(fn)` - Functional update
+- `.peek()` - Read without tracking
+
+### Core Plugins
+- `SignalPlugin` - Reactive signals, computed, effects
+- `StreamPlugin` - Observable streams with pipe operators
+- `BatchPlugin` - Batched synchronous updates
+- `DevToolsPlugin` - Debug tracing and dependency graph
+
+### Optional Plugins
+- `ReactPlugin` - useSignal, useComputed, useStream hooks
+- `VuePlugin` - Vue 3 ref-compatible composables
+- `SveltePlugin` - Svelte $-store compatibility
+- `PersistPlugin` - localStorage/sessionStorage sync
+- `HistoryPlugin` - Undo/redo and time-travel
+- `OperatorsPlugin` - 30+ RxJS-compatible operators
+
+## Common Patterns
+
+### Reactive Counter
+```typescript
+import { signal, computed, effect } from '@oxog/pulse';
+
+const count = signal(0);
+const doubled = computed(() => count.get() * 2);
+
+effect(() => console.log(doubled.get()));
+count.update(n => n + 1);
+```
+
+### Search Stream
+```typescript
+import { stream, pipe } from '@oxog/pulse';
+import { debounce, distinctUntilChanged, filter } from '@oxog/pulse/operators';
+
+const search$ = stream<string>();
+const results$ = pipe(
+  search$,
+  debounce(300),
+  distinctUntilChanged(),
+  filter(q => q.length > 2)
+);
+```
+
+### Signal to Stream Bridge
+```typescript
+import { signal } from '@oxog/pulse';
+
+const count = signal(0);
+const count$ = count.toStream();
+
+count$.subscribe(v => console.log(v));
+count.set(42); // logs: 42
+```
+
+### Batch Updates
+```typescript
+import { signal, computed, effect, batch } from '@oxog/pulse';
+
+const firstName = signal('John');
+const lastName = signal('Doe');
+const fullName = computed(() => `${firstName.get()} ${lastName.get()}`);
+
+effect(() => console.log(fullName.get()));
+
+batch(() => {
+  firstName.set('Jane');
+  lastName.set('Smith');
+});
+// Effect runs only once, logs: "Jane Smith"
+```
+
+## Stream Operators
+
+### Transformation
+`map`, `mapTo`, `scan`, `reduce`, `buffer`, `pluck`
+
+### Filtering
+`filter`, `take`, `skip`, `takeWhile`, `skipWhile`, `takeUntil`, `skipUntil`, `distinct`, `distinctUntilChanged`
+
+### Timing
+`debounce`, `throttle`, `delay`, `timeout`, `sample`
+
+### Combination
+`merge`, `combineLatest`, `withLatestFrom`, `zip`, `race`, `concat`, `forkJoin`
+
+### Higher-Order
+`switchMap`, `mergeMap` (flatMap), `concatMap`, `exhaustMap`
+
+### Error Handling
+`catchError`, `retry`, `retryWhen`
+
+### Utility
+`tap`, `finalize`, `defaultIfEmpty`, `every`, `some`, `count`, `find`, `isEmpty`
+
+## Errors
+
+| Code | Meaning | Solution |
+|------|---------|----------|
+| `SIGNAL_DISPOSED` | Signal already disposed | Check lifecycle, don't use after dispose |
+| `CIRCULAR_DEPENDENCY` | Circular computed dependency | Review computed dependency chain |
+| `STREAM_COMPLETED` | Stream already completed | Create new stream or check completion |
+| `PLUGIN_NOT_FOUND` | Referenced plugin not registered | Register plugin before use |
+| `BATCH_NESTED` | Nested batch calls | Flatten batch calls, batches don't nest |
+
+## Links
+
+- Docs: https://pulse.oxog.dev
+- GitHub: https://github.com/ersinkoc/pulse
+- @oxog ecosystem: https://oxog.dev
