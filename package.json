@@ -105,6 +105,9 @@
     "url": "https://github.com/ersinkoc/pulse/issues"
   },
   "homepage": "https://pulse.oxog.dev",
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=18"
   },
