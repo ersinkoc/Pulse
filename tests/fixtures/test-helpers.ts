@@ -4,6 +4,9 @@ import { resetScheduler } from '../../src/core/scheduler';
 import { resetStreamState } from '../../src/plugins/core/stream-plugin';
 import { resetDefaultKernel } from '../../src/kernel';
 
+import { signal } from '../../src/plugins/core/signal-plugin';
+import { stream } from '../../src/plugins/core/stream-plugin';
+
 export function resetAllState(): void {
   resetSignalState();
   resetDependencyGraph();
@@ -17,11 +20,9 @@ export function wait(ms: number): Promise<void> {
 }
 
 export function createTestSignal<T>(initialValue: T) {
-  const { signal } = require('../../src/plugins/core/signal-plugin');
   return signal<T>(initialValue);
 }
 
 export function createTestStream<T>() {
-  const { stream } = require('../../src/plugins/core/stream-plugin');
   return stream<T>();
 }

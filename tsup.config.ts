@@ -11,7 +11,9 @@ export default defineConfig({
   },
   format: ['cjs', 'esm'],
   dts: true,
-  splitting: false,
+  // One shared copy of the reactive core across all entry points; separate
+  // copies would keep independent dependency graphs and break reactivity.
+  splitting: true,
   sourcemap: true,
   clean: true,
   treeshake: true,

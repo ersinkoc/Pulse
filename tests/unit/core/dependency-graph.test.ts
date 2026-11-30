@@ -22,7 +22,7 @@ describe('DependencyGraph', () => {
     disposed: false,
   });
 
-  const createEffectNode = (): EffectNode => ({
+  const _createEffectNode = (): EffectNode => ({
     id: Symbol('effect'),
     fn: () => {},
     cleanup: null,

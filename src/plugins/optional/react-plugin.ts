@@ -1,71 +1,60 @@
 /**
  * @fileoverview React plugin - hooks for signal binding
  * @module @oxog/pulse/react
+ *
+ * Requires React 18+ (`useSyncExternalStore`). React is an optional peer
+ * dependency, imported statically so the hooks work from both the ESM and
+ * CommonJS builds.
  */
 
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Signal, Computed, Stream, PulsePlugin } from '../../types';
 
-type UseState<T> = [T, (value: T | ((prev: T) => T)) => void];
-type UseEffect = (effect: () => void | (() => void), deps?: unknown[]) => void;
-
-interface ReactAPI {
-  useState: <T>(initial: T | (() => T)) => UseState<T>;
-  useEffect: UseEffect;
-  useRef: <T>(initial: T) => { current: T };
-  useCallback: <T extends (...args: unknown[]) => unknown>(fn: T, deps: unknown[]) => T;
+interface Subscribable<T> {
+  get(): T;
+  subscribe(listener: (value: T) => void): () => void;
 }
 
-let React: ReactAPI | null = null;
-
-function getReactHooks(): ReactAPI {
-  if (!React) {
-    try {
-      const react = require('react');
-      React = {
-        useState: react.useState,
-        useEffect: react.useEffect,
-        useRef: react.useRef,
-        useCallback: react.useCallback,
-      };
-    } catch {
-      throw new Error('React is required for @oxog/pulse/react. Install react package.');
-    }
-  }
-  return React;
+function useSubscribable<T>(source: Subscribable<T>): T {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => source.subscribe(() => onStoreChange()),
+    [source]
+  );
+  const getSnapshot = useCallback(() => source.get(), [source]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+/**
+ * Reads a signal and re-renders when it changes.
+ *
+ * @example
+ * ```tsx
+ * const count = signal(0);
+ * function Counter() {
+ *   const value = useSignal(count);
+ *   return <button onClick={() => count.update(n => n + 1)}>{value}</button>;
+ * }
+ * ```
+ */
 export function useSignal<T>(sig: Signal<T>): T {
-  const { useState, useEffect } = getReactHooks();
-  const [value, setValue] = useState<T>(() => sig.get());
-
-  useEffect(() => {
-    return sig.subscribe((newValue) => {
-      setValue(newValue);
-    });
-  }, [sig]);
-
-  return value;
+  return useSubscribable(sig);
 }
 
+/**
+ * Reads a computed value and re-renders when it changes.
+ */
 export function useComputed<T>(comp: Computed<T>): T {
-  const { useState, useEffect } = getReactHooks();
-  const [value, setValue] = useState<T>(() => comp.get());
-
-  useEffect(() => {
-    return comp.subscribe((newValue) => {
-      setValue(newValue);
-    });
-  }, [comp]);
-
-  return value;
+  return useSubscribable(comp);
 }
 
+/**
+ * Returns the latest value emitted by a stream (`initialValue` until the first emission).
+ */
 export function useStream<T>(str: Stream<T>, initialValue: T): T {
-  const { useState, useEffect } = getReactHooks();
   const [value, setValue] = useState<T>(initialValue);
 
   useEffect(() => {
-    return str.subscribe((newValue) => {
+    return str.subscribe((newValue: T) => {
       setValue(newValue);
     });
   }, [str]);
@@ -73,17 +62,31 @@ export function useStream<T>(str: Stream<T>, initialValue: T): T {
   return value;
 }
 
+/**
+ * Creates a signal owned by the component and disposes it shortly after unmount
+ * (deferred so StrictMode's simulated remount keeps the same signal).
+ */
 export function useLocalSignal<T>(factory: () => Signal<T>): Signal<T> {
-  const { useRef, useEffect } = getReactHooks();
   const ref = useRef<Signal<T> | null>(null);
+  const pendingDispose = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  if (!ref.current) {
+  if (ref.current === null || ref.current.disposed) {
     ref.current = factory();
   }
 
   useEffect(() => {
+    // StrictMode runs cleanup and setup back to back: cancel the deferred
+    // disposal so the same signal keeps working.
+    if (pendingDispose.current !== null) {
+      clearTimeout(pendingDispose.current);
+      pendingDispose.current = null;
+    }
+    const owned = ref.current;
     return () => {
-      ref.current?.dispose();
+      pendingDispose.current = setTimeout(() => {
+        pendingDispose.current = null;
+        owned?.dispose();
+      }, 0);
     };
   }, []);
 
@@ -97,9 +100,5 @@ export const ReactPlugin: PulsePlugin = {
 
   install(): void {
     // React hooks work independently
-  },
-
-  onDestroy(): void {
-    React = null;
   },
 };

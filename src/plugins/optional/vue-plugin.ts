@@ -1,72 +1,60 @@
 /**
  * @fileoverview Vue plugin - composables for Vue 3 integration
  * @module @oxog/pulse/vue
+ *
+ * Vue is an optional peer dependency, imported statically so the composables
+ * work from both the ESM and CommonJS builds.
  */
 
+import { getCurrentInstance, onUnmounted, readonly, shallowRef } from 'vue';
+import type { Ref } from 'vue';
 import type { Signal, Computed, PulsePlugin } from '../../types';
 
-type VueRef<T> = { value: T };
-type VueComputed<T> = VueRef<T>;
-type WatchEffect = (effect: () => void) => () => void;
-type OnUnmounted = (fn: () => void) => void;
-
-interface VueAPI {
-  ref: <T>(value: T) => VueRef<T>;
-  computed: <T>(getter: () => T) => VueComputed<T>;
-  watchEffect: WatchEffect;
-  onUnmounted: OnUnmounted;
-}
-
-let Vue: VueAPI | null = null;
-
-function getVueAPI(): VueAPI {
-  if (!Vue) {
-    try {
-      const vue = require('vue');
-      Vue = {
-        ref: vue.ref,
-        computed: vue.computed,
-        watchEffect: vue.watchEffect,
-        onUnmounted: vue.onUnmounted,
-      };
-    } catch {
-      throw new Error('Vue is required for @oxog/pulse/vue. Install vue package.');
-    }
+/**
+ * Keeps a Vue ref in sync with a Pulse source. The subscription is removed when
+ * the calling component unmounts; outside a component call the returned `stop`.
+ */
+function bindToRef<T>(
+  source: { get(): T; subscribe(listener: (value: T) => void): () => void }
+): { ref: Ref<T>; stop: () => void } {
+  const vueRef = shallowRef(source.get()) as Ref<T>;
+  const stop = source.subscribe((value) => {
+    vueRef.value = value;
+  });
+  if (getCurrentInstance()) {
+    onUnmounted(stop);
   }
-  return Vue;
+  return { ref: vueRef, stop };
 }
 
-export function toVueRef<T>(sig: Signal<T>): VueRef<T> {
-  const { ref, watchEffect, onUnmounted } = getVueAPI();
-
-  const vueRef = ref(sig.get()) as VueRef<T>;
-
-  const dispose = watchEffect(() => {
-    vueRef.value = sig.get();
-  });
-
-  onUnmounted(() => {
-    dispose();
-  });
-
-  return new Proxy(vueRef, {
-    get(target, prop) {
+/**
+ * Exposes a signal as a writable Vue ref: templates re-render when the signal
+ * changes, and assigning `.value` sets the signal.
+ *
+ * @example
+ * ```ts
+ * const count = signal(0);
+ * // in setup()
+ * const countRef = toVueRef(count);
+ * countRef.value++; // updates the signal
+ * ```
+ */
+export function toVueRef<T>(sig: Signal<T>): Ref<T> {
+  const { ref } = bindToRef(sig);
+  return new Proxy(ref, {
+    set(target, prop, value, receiver) {
       if (prop === 'value') {
-        return sig.get();
-      }
-      return (target as Record<string | symbol, unknown>)[prop];
-    },
-    set(target, prop, value) {
-      if (prop === 'value') {
-        sig.set(value);
+        sig.set(value as T);
         return true;
       }
-      (target as Record<string | symbol, unknown>)[prop] = value;
-      return true;
+      return Reflect.set(target, prop, value, receiver);
     },
   });
 }
 
+/**
+ * Composable returning a reactive view of a signal plus its setters.
+ */
 export function useSignal<T>(
   sig: Signal<T>
 ): {
@@ -75,19 +63,11 @@ export function useSignal<T>(
   update: (fn: (current: T) => T) => void;
   subscribe: (listener: (value: T) => void) => () => void;
 } {
-  const { watchEffect, onUnmounted } = getVueAPI();
-
-  const dispose = watchEffect(() => {
-    sig.get();
-  });
-
-  onUnmounted(() => {
-    dispose();
-  });
+  const { ref } = bindToRef(sig);
 
   return {
     get value(): T {
-      return sig.get();
+      return ref.value;
     },
     set value(v: T) {
       sig.set(v);
@@ -98,9 +78,11 @@ export function useSignal<T>(
   };
 }
 
-export function toVueComputed<T>(comp: Computed<T>): VueComputed<T> {
-  const { computed } = getVueAPI();
-  return computed(() => comp.get());
+/**
+ * Exposes a Pulse computed as a read-only Vue ref that updates with it.
+ */
+export function toVueComputed<T>(comp: Computed<T>): Readonly<Ref<T>> {
+  return readonly(bindToRef(comp).ref) as Readonly<Ref<T>>;
 }
 
 export const VuePlugin: PulsePlugin = {
@@ -110,9 +92,5 @@ export const VuePlugin: PulsePlugin = {
 
   install(): void {
     // Vue composables work independently
-  },
-
-  onDestroy(): void {
-    Vue = null;
   },
 };

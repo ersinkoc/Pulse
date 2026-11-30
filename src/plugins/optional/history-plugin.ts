@@ -4,6 +4,7 @@
  */
 
 import type { Signal, PulsePlugin } from '../../types';
+import { signal } from '../core/signal-plugin';
 
 /**
  * Options for history function.
@@ -192,7 +193,6 @@ export function signalWithHistory<T>(
   initialValue: T,
   options: HistoryOptions = {}
 ): Signal<T> & { history: HistoryController<T> } {
-  const { signal } = require('../core/signal-plugin') as typeof import('../core/signal-plugin');
   const sig = signal(initialValue);
   const history = withHistory(sig, options);
 

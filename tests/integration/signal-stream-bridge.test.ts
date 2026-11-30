@@ -87,10 +87,12 @@ describe('integration', () => {
       const b = signal(2);
       const sum = computed(() => a.get() + b.get());
 
-      const fn = vi.fn(() => sum.get());
+      const fn = vi.fn(() => {
+        sum.get();
+      });
       effect(fn);
 
-      const initialCalls = fn.mock.calls.length;
+      const _initialCalls = fn.mock.calls.length;
 
       batch(() => {
         a.set(10);

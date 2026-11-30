@@ -234,8 +234,9 @@ export function stream<T>(options?: StreamOptions): Stream<T> {
  * );
  * ```
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- operators chain heterogeneous element types
 export function pipe<T, R>(source: Stream<T>, ...operators: Operator<any, any>[]): Stream<R> {
-  let current: Stream<any> = source;
+  let current: Stream<unknown> = source as Stream<unknown>;
 
   for (const operator of operators) {
     if (typeof operator !== 'function') {

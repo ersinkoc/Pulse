@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { stream, pipe, resetStreamState, merge, combineLatest } from '../../../src/plugins/core/stream-plugin';
+import { stream, pipe, resetStreamState } from '../../../src/plugins/core/stream-plugin';
 import { resetScheduler } from '../../../src/core/scheduler';
 import {
   map,
@@ -957,7 +957,7 @@ describe('operators', () => {
 
     it('should handle inner stream error', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((x: number) => {
+      const result = pipe(s, exhaustMap((_x: number) => {
         const inner = stream<number>();
         setTimeout(() => {
           inner.error(new Error('inner error'));
@@ -978,7 +978,7 @@ describe('operators', () => {
 
     it('should handle factory error', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((x: number) => {
+      const result = pipe(s, exhaustMap((_x: number) => {
         throw new Error('factory error');
       }));
 
@@ -1133,7 +1133,7 @@ describe('operators', () => {
 
     it('should complete when source completes', () => {
       const s = stream<number>();
-      const result = pipe(s, retryWhen((errors) => {
+      const result = pipe(s, retryWhen((_errors) => {
         return stream<void>();
       }));
 

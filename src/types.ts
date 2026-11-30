@@ -34,7 +34,8 @@ export interface Signal<T> extends Disposable {
   get(): T;
   set(value: T): void;
   update(fn: (current: T) => T): void;
-  readonly value: T;
+  /** Current value; assigning sets the signal (same as `set`) */
+  value: T;
   toStream(): Stream<T>;
   subscribe(listener: (value: T) => void): () => void;
   peek(): T;

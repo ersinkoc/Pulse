@@ -19,7 +19,7 @@ describe('batch-plugin', () => {
     it('should batch multiple updates', () => {
       const a = signal(1);
       const b = signal(2);
-      const fn = vi.fn(() => {
+      const _fn = vi.fn(() => {
         a.get();
         b.get();
       });
@@ -65,12 +65,12 @@ describe('batch-plugin', () => {
 
     it('should have install method', () => {
       expect(typeof BatchPlugin.install).toBe('function');
-      BatchPlugin.install();
+      BatchPlugin.install({} as Parameters<typeof BatchPlugin.install>[0]);
     });
 
     it('should have onDestroy method', () => {
       expect(typeof BatchPlugin.onDestroy).toBe('function');
-      BatchPlugin.onDestroy();
+      BatchPlugin.onDestroy?.();
     });
   });
 

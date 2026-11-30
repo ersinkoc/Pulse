@@ -4,6 +4,7 @@
  */
 
 import type { Signal, PulsePlugin } from '../../types';
+import { signal } from '../core/signal-plugin';
 
 /**
  * Svelte store interface.
@@ -74,7 +75,6 @@ export function toReadableStore<T>(sig: Signal<T>): SvelteStore<T> {
  * @returns Pulse signal
  */
 export function fromSvelteStore<T>(store: SvelteStore<T>, initialValue: T): Signal<T> {
-  const { signal } = require('../core/signal-plugin') as typeof import('../core/signal-plugin');
   const sig = signal(initialValue);
 
   const unsubscribe = store.subscribe((value) => {

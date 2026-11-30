@@ -255,21 +255,27 @@ describe('Scheduler', () => {
       
       const lowEffect = {
         id: Symbol('low'),
-        fn: () => order.push(3),
+        fn: () => {
+          order.push(3);
+        },
         cleanup: null,
         disposed: false,
       };
       
       const normalEffect = {
         id: Symbol('normal'),
-        fn: () => order.push(2),
+        fn: () => {
+          order.push(2);
+        },
         cleanup: null,
         disposed: false,
       };
       
       const highEffect = {
         id: Symbol('high'),
-        fn: () => order.push(1),
+        fn: () => {
+          order.push(1);
+        },
         cleanup: null,
         disposed: false,
       };
@@ -354,7 +360,8 @@ describe('Scheduler', () => {
     it('should not store non-function cleanup', () => {
       const effect = {
         id: Symbol('effect'),
-        fn: () => 'not a function',
+        // Effects may return a non-function at runtime (untyped callers)
+        fn: (() => 'not a function') as unknown as () => void,
         cleanup: null as (() => void) | null,
         disposed: false,
       };

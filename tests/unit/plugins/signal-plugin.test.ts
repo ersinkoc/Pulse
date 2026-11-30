@@ -11,7 +11,7 @@ import {
   getCurrentEffect,
   setStreamImpl,
 } from '../../../src/plugins/core/signal-plugin';
-import { stream, StreamImpl } from '../../../src/plugins/core/stream-plugin';
+import { StreamImpl } from '../../../src/plugins/core/stream-plugin';
 import { resetDependencyGraph } from '../../../src/core/dependency-graph';
 import { resetScheduler } from '../../../src/core/scheduler';
 
@@ -500,7 +500,9 @@ describe('signal-plugin', () => {
 
     it('should dispose properly', () => {
       const count = signal(0);
-      const fn = vi.fn(() => count.get());
+      const fn = vi.fn(() => {
+        count.get();
+      });
 
       const eff = effect(fn);
 
@@ -516,7 +518,7 @@ describe('signal-plugin', () => {
     });
 
     it('should handle double dispose', () => {
-      const count = signal(0);
+      const _count = signal(0);
       const fn = vi.fn();
 
       const eff = effect(fn);
@@ -529,7 +531,9 @@ describe('signal-plugin', () => {
 
     it('should handle disposed effect run', () => {
       const count = signal(0);
-      const fn = vi.fn(() => count.get());
+      const fn = vi.fn(() => {
+        count.get();
+      });
 
       const eff = effect(fn);
       
@@ -598,7 +602,7 @@ describe('signal-plugin', () => {
     });
 
     it('should call onDestroy', () => {
-      SignalPlugin.onDestroy();
+      SignalPlugin.onDestroy?.();
     });
   });
 

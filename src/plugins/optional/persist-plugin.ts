@@ -4,6 +4,7 @@
  */
 
 import type { Signal, PulsePlugin } from '../../types';
+import { signal } from '../core/signal-plugin';
 import { isBrowser } from '../../utils/is';
 
 /**
@@ -122,7 +123,6 @@ export function persist<T>(sig: Signal<T>, options: PersistOptions): () => void 
  * ```
  */
 export function persistedSignal<T>(initialValue: T, options: PersistOptions): Signal<T> {
-  const { signal } = require('../core/signal-plugin') as typeof import('../core/signal-plugin');
   const sig = signal(initialValue);
   persist(sig, options);
   return sig;

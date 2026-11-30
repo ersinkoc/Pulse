@@ -1,6 +1,6 @@
 {
   "name": "@oxog/pulse",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reactive signals & streams library with TC39 compliance, unified API, and micro-kernel plugin architecture - part of @oxog ecosystem",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -66,7 +66,8 @@
         "types": "./dist/plugins/optional/operators-plugin.d.cts",
         "default": "./dist/plugins/optional/operators-plugin.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"
@@ -77,10 +78,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src/",
+    "lint": "eslint src tests --max-warnings=0",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build && npm run test:coverage"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package",
+    "test:package": "node scripts/check-package.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage"
   },
   "keywords": [
     "signals",
@@ -99,10 +102,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ersinkoc/pulse.git"
+    "url": "git+https://github.com/ersinkoc/Pulse.git"
   },
   "bugs": {
-    "url": "https://github.com/ersinkoc/pulse/issues"
+    "url": "https://github.com/ersinkoc/Pulse/issues"
   },
   "homepage": "https://pulse.oxog.dev",
   "publishConfig": {
@@ -112,9 +115,9 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@oxog/emitter": "^1.1.0",
-    "@oxog/plugin": "^1.0.3",
-    "@oxog/types": "^1.0.2"
+    "@oxog/emitter": "^1.2.0",
+    "@oxog/plugin": "^1.1.0",
+    "@oxog/types": "^1.1.2"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
@@ -125,22 +128,28 @@
     "react": {
       "optional": true
     },
-    "vue": {
+    "svelte": {
       "optional": true
     },
-    "svelte": {
+    "vue": {
       "optional": true
     }
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "@typescript-eslint/eslint-plugin": "^8.55.0",
     "@typescript-eslint/parser": "^8.55.0",
     "@vitest/coverage-v8": "^2.0.0",
     "eslint": "^9.0.0",
+    "jsdom": "^25.0.1",
     "prettier": "^3.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
-    "vitest": "^2.0.0"
+    "vitest": "^2.0.0",
+    "vue": "^3.5.46"
   }
 }

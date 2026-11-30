@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+- `@oxog/pulse/react` and `@oxog/pulse/vue` failed in every ESM consumer (Vite, Next.js, Node ESM) with "React/Vue is required" even when installed: they loaded the framework with `require()`. Frameworks are now imported statically.
+- Entry points bundled separate copies of the reactive core, so a signal created through `@oxog/pulse/svelte` (or other subpaths) did not update `computed`/`effect` from `@oxog/pulse`. All entry points now share one core.
+- React hooks use `useSyncExternalStore`, so updates between render and subscription are not lost; `useLocalSignal` keeps working under StrictMode remounts.
+- Vue: `toVueRef` / `useSignal` now re-render templates when the signal changes (Vue's `watchEffect` cannot track Pulse signals), `toVueComputed` updates instead of caching its first value, and subscriptions are removed on unmount.
+- React, Vue and Svelte are optional peer dependencies, so installing Pulse no longer requires all three frameworks.
+- `Signal.value` is typed as writable, matching the documented `count.value = 1` setter.
+
+### Changed
+- Depends on `@oxog/emitter` 1.2, `@oxog/plugin` 1.1 and `@oxog/types` 1.1.2.
+- Framework adapters are tested against real React (jsdom) and Vue and included in coverage; the installed package is smoke-tested for ESM, CommonJS and cross-entry reactivity.
+- Linting covers tests and forbids `require()`; tests are type-checked; CI runs on Node 18–24.
+
 ## [1.0.0] - 2026-02-16
 
 ### Added

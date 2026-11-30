@@ -287,7 +287,7 @@ describe('stream-plugin', () => {
     it('should handle stream error in toSignal', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
-      const sig = s.toSignal(0);
+      const _sig = s.toSignal(0);
 
       s.error(new Error('stream error'));
 
@@ -344,7 +344,7 @@ describe('stream-plugin', () => {
     });
 
     it('should call resetStreamState on destroy', () => {
-      StreamPlugin.onDestroy();
+      StreamPlugin.onDestroy?.();
     });
   });
 
@@ -594,7 +594,7 @@ describe('stream-plugin', () => {
     it('should log error when stream errors', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
-      const sig = s.toSignal(0);
+      const _sig = s.toSignal(0);
       
       s.error(new Error('stream error'));
       

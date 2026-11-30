@@ -5,13 +5,15 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.{ts,tsx}'],
     exclude: ['node_modules', 'dist', 'website', 'examples'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       exclude: [
         'node_modules/',
+        'scripts/',
+        'coverage/',
         'tests/',
         'website/',
         'examples/',
@@ -25,9 +27,6 @@ export default defineConfig({
         'src/plugins/index.ts',
         'src/plugins/core/index.ts',
         'src/plugins/optional/index.ts',
-        'src/plugins/optional/react-plugin.ts',
-        'src/plugins/optional/vue-plugin.ts',
-        'src/plugins/optional/svelte-plugin.ts',
         'src/plugins/optional/history-plugin.ts',
         'src/plugins/optional/persist-plugin.ts',
         'src/core/disposal.ts',

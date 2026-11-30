@@ -108,7 +108,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
         if ('dirty' in node) {
           const computedImpl = node as unknown as ComputedImpl<unknown>;
           const computedDependents = graph.getDependents(node);
-          if (computedDependents.size > 0 || (computedImpl as any).subscribers?.size > 0) {
+          if (computedDependents.size > 0 || computedImpl.hasSubscribers()) {
             computedImpl.get();
           }
         } else if ('fn' in node && 'cleanup' in node) {
@@ -188,6 +188,11 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
   _disposed = false;
 
   private subscribers = new Set<(value: T) => void>();
+
+  /** Whether any external listener is subscribed. @internal */
+  hasSubscribers(): boolean {
+    return this.subscribers.size > 0;
+  }
 
   constructor(
     computeFn: () => T,
