@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- No runtime dependencies: `@oxog/emitter` (the kernel's internal event bus) is bundled into the build, so installing `@oxog/pulse` installs nothing else. `@oxog/plugin` and `@oxog/types` were listed as dependencies but never imported, and are dropped. The public API and its type declarations are unchanged (the declarations never referenced an @oxog package). Pulse exports no class or type from another @oxog package, so the usual caveats of bundled code (a bundled class being a separate nominal type, `instanceof` against the original package's error classes being false) do not reach Pulse's API; an app that also installs `@oxog/emitter` gets a separate copy of it.
+- `typesVersions` maps `@oxog/pulse/plugins`, `/react`, `/vue`, `/svelte` and `/operators` to their declarations for TypeScript's `moduleResolution: "node"` (node10), which ignores `exports`.
+
+### Documentation
+- README: the plugin-architecture example used `getPulse()`, which does not exist; it is `getDefaultPulse()`. Pulse's kernel is its own, not the @oxog/plugin kernel.
+
+### Internal
+- Tooling: adopted oxog-standard (TypeScript 5.9 with `noUncheckedIndexedAccess`, the shared ESLint 10 config with type-aware rules for `src` and `tests`, the managed package check with publint, attw and packed-archive type and smoke tests, the managed CI and tag-triggered publish workflows).
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

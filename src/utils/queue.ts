@@ -153,7 +153,7 @@ export class PriorityQueue<T> {
       return undefined;
     }
 
-    const top = this.heap[0];
+    const top = this.heap[0]!;
     const last = this.heap.pop();
 
     if (this.heap.length > 0 && last !== undefined) {
@@ -173,7 +173,7 @@ export class PriorityQueue<T> {
     if (this.isEmpty) {
       return undefined;
     }
-    return this.heap[0].item;
+    return this.heap[0]!.item;
   }
 
   /**
@@ -186,7 +186,7 @@ export class PriorityQueue<T> {
   private bubbleUp(index: number): void {
     while (index > 0) {
       const parentIndex = Math.floor((index - 1) / 2);
-      if (this.heap[parentIndex].priority <= this.heap[index].priority) {
+      if (this.heap[parentIndex]!.priority <= this.heap[index]!.priority) {
         break;
       }
       this.swap(parentIndex, index);
@@ -202,14 +202,14 @@ export class PriorityQueue<T> {
 
       if (
         leftChild < this.heap.length &&
-        this.heap[leftChild].priority < this.heap[smallest].priority
+        this.heap[leftChild]!.priority < this.heap[smallest]!.priority
       ) {
         smallest = leftChild;
       }
 
       if (
         rightChild < this.heap.length &&
-        this.heap[rightChild].priority < this.heap[smallest].priority
+        this.heap[rightChild]!.priority < this.heap[smallest]!.priority
       ) {
         smallest = rightChild;
       }
@@ -224,8 +224,8 @@ export class PriorityQueue<T> {
   }
 
   private swap(i: number, j: number): void {
-    const temp = this.heap[i];
-    this.heap[i] = this.heap[j];
+    const temp = this.heap[i]!;
+    this.heap[i] = this.heap[j]!;
     this.heap[j] = temp;
   }
 }
@@ -256,7 +256,7 @@ export class BoundedQueue<T> {
    * @param maxSize - Maximum number of items
    */
   constructor(private readonly maxSize: number) {
-    this.items = new Array(maxSize);
+    this.items = new Array<T>(maxSize);
   }
 
   /**
@@ -318,7 +318,7 @@ export class BoundedQueue<T> {
    * Clear all items.
    */
   clear(): void {
-    this.items = new Array(this.maxSize);
+    this.items = new Array<T>(this.maxSize);
     this.writeIndex = 0;
     this.count = 0;
   }

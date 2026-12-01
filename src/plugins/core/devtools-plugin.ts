@@ -13,7 +13,7 @@ import { getDependencyGraph } from '../../core/dependency-graph';
 
 let devToolsEnabled = false;
 let devToolsOptions: DevToolsOptions = {};
-let signalChangeCallbacks = new Set<(info: SignalChangeInfo) => void>();
+const signalChangeCallbacks = new Set<(info: SignalChangeInfo) => void>();
 
 /**
  * Enable DevTools for debugging.

@@ -489,7 +489,7 @@ describe('operators', () => {
       s.error(new Error('original error'));
 
       expect(errorFn).toHaveBeenCalledWith(expect.any(Error));
-      expect(errorFn.mock.calls[0][0].message).toBe('selector error');
+      expect(errorFn.mock.calls[0]![0].message).toBe('selector error');
     });
   });
 

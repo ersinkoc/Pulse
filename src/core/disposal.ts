@@ -50,7 +50,7 @@ export class DisposalManager {
    */
   unregister(id: string): void {
     this.resources.delete(id);
-    this.registry.unregister?.({} as object);
+    this.registry.unregister?.({});
 
     const parent = this.parents.get(id);
     if (parent) {

@@ -52,7 +52,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     this._value = initialValue;
     this.equals = options.equals ?? strictEqual;
 
-    getDependencyGraph().register(this as unknown as SignalNode);
+    getDependencyGraph().register(this);
   }
 
   get name(): string | undefined {
@@ -79,7 +79,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     if (isTracking) {
       const activeTracker = currentEffect ?? currentComputed;
       if (activeTracker) {
-        getDependencyGraph().track(this as unknown as SignalNode, activeTracker as unknown as SignalNode);
+        getDependencyGraph().track(this, activeTracker);
       }
     }
 
@@ -98,10 +98,10 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     this._value = newValue;
 
     const graph = getDependencyGraph();
-    graph.markDirty(this as unknown as SignalNode);
+    graph.markDirty(this);
 
     const scheduler = getScheduler();
-    const dependents = graph.getDependents(this as unknown as SignalNode);
+    const dependents = graph.getDependents(this);
     for (const depId of dependents) {
       const nodes = graph.getNodes(new Set([depId]));
       for (const node of nodes) {
@@ -112,7 +112,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
             computedImpl.get();
           }
         } else if ('fn' in node && 'cleanup' in node) {
-          scheduler.scheduleEffect(node as unknown as EffectNode);
+          scheduler.scheduleEffect(node);
         }
       }
     }
@@ -176,7 +176,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
 
     this._disposed = true;
     this.subscribers.clear();
-    getDependencyGraph().unregister(this as unknown as SignalNode);
+    getDependencyGraph().unregister(this);
   }
 }
 
@@ -201,7 +201,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     this.id = generateId();
     this.fn = computeFn;
 
-    getDependencyGraph().register(this as unknown as ComputedNode);
+    getDependencyGraph().register(this);
   }
 
   get name(): string | undefined {
@@ -224,7 +224,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     if (isTracking) {
       const activeTracker = currentEffect ?? currentComputed;
       if (activeTracker && activeTracker !== this) {
-        getDependencyGraph().track(this as unknown as ComputedNode, activeTracker as unknown as ComputedNode);
+        getDependencyGraph().track(this, activeTracker);
       }
     }
 
@@ -296,8 +296,8 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
 
     this._disposed = true;
     this.subscribers.clear();
-    getDependencyGraph().unregister(this as unknown as ComputedNode);
-    getDependencyGraph().clearDependencies(this as unknown as ComputedNode);
+    getDependencyGraph().unregister(this);
+    getDependencyGraph().clearDependencies(this);
   }
 
   private recompute(): void {
@@ -305,8 +305,9 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     const prevEffect = currentEffect;
     const graph = getDependencyGraph();
 
-    graph.clearDependencies(this as unknown as ComputedNode);
+    graph.clearDependencies(this);
 
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- dependency tracking records the running computed
     currentComputed = this;
     currentEffect = null;
 
@@ -318,7 +319,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
       this.dirty = false;
 
       if (oldValue !== undefined && !this.equals(oldValue, newValue)) {
-        graph.markDirty(this as unknown as ComputedNode);
+        graph.markDirty(this);
 
         for (const subscriber of this.subscribers) {
           try {
@@ -329,12 +330,12 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
         }
 
         const scheduler = getScheduler();
-        const dependents = graph.getDependents(this as unknown as ComputedNode);
+        const dependents = graph.getDependents(this);
         for (const depId of dependents) {
           const nodes = graph.getNodes(new Set([depId]));
           for (const node of nodes) {
             if (!('dirty' in node) && 'fn' in node && 'cleanup' in node) {
-              scheduler.scheduleEffect(node as unknown as EffectNode);
+              scheduler.scheduleEffect(node);
             }
           }
         }
@@ -362,7 +363,7 @@ class EffectImpl implements Effect, EffectNode {
     this.id = generateId();
     this.fn = effectFn;
 
-    getDependencyGraph().register(this as unknown as EffectNode);
+    getDependencyGraph().register(this);
 
     this.run();
   }
@@ -387,8 +388,8 @@ class EffectImpl implements Effect, EffectNode {
       this.cleanup = null;
     }
 
-    getDependencyGraph().unregister(this as unknown as EffectNode);
-    getDependencyGraph().clearDependencies(this as unknown as EffectNode);
+    getDependencyGraph().unregister(this);
+    getDependencyGraph().clearDependencies(this);
   }
 
   private run(): void {
@@ -399,8 +400,9 @@ class EffectImpl implements Effect, EffectNode {
     const prevEffect = currentEffect;
     const graph = getDependencyGraph();
 
-    graph.clearDependencies(this as unknown as EffectNode);
+    graph.clearDependencies(this);
 
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- dependency tracking records the running effect
     currentEffect = this;
 
     try {

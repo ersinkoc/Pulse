@@ -344,7 +344,7 @@ describe('stream-plugin', () => {
     });
 
     it('should call resetStreamState on destroy', () => {
-      StreamPlugin.onDestroy?.();
+      void StreamPlugin.onDestroy?.();
     });
   });
 

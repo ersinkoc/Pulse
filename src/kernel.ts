@@ -44,7 +44,7 @@ class PulseKernelImpl implements PulseKernel {
 
     try {
       plugin.install(this);
-      this.plugins.set(plugin.name, plugin as unknown as PulsePlugin);
+      this.plugins.set(plugin.name, plugin);
       this.emitter.emit('plugin:installed', { name: plugin.name });
     } catch (error) {
       if (plugin.onError) {
@@ -69,7 +69,7 @@ class PulseKernelImpl implements PulseKernel {
 
     try {
       if (plugin.onDestroy) {
-        plugin.onDestroy();
+        void plugin.onDestroy();
       }
     } catch (error) {
       if (plugin.onError) {
@@ -92,18 +92,18 @@ class PulseKernelImpl implements PulseKernel {
   }
 
   on(event: KernelEvent, handler: EventHandler): () => void {
-    return this.emitter.on(event as keyof PulseEvents, handler as (data: unknown) => void);
+    return this.emitter.on(event as keyof PulseEvents, handler);
   }
 
   emit(event: KernelEvent, payload?: unknown): void {
-    this.emitter.emit(event as keyof PulseEvents, payload as never);
+    this.emitter.emit(event, payload as PulseEvents[typeof event]);
   }
 
   dispose(): void {
     for (const [name, plugin] of [...this.plugins]) {
       try {
         if (plugin.onDestroy) {
-          plugin.onDestroy();
+          void plugin.onDestroy();
         }
       } catch (error) {
         console.error(`Error disposing plugin '${name}':`, error);

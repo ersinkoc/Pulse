@@ -10,10 +10,7 @@ npm install @oxog/pulse
 
 ## Dependencies
 
-Part of the @oxog ecosystem:
-- `@oxog/plugin` - Micro-kernel plugin system
-- `@oxog/emitter` - Type-safe event emitter
-- `@oxog/types` - Shared TypeScript utilities
+None at runtime. The kernel's event bus, `@oxog/emitter`, is bundled into the build.
 
 ## Basic Usage
 

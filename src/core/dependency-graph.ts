@@ -3,7 +3,7 @@
  * @module @oxog/pulse/core/dependency-graph
  */
 
-import type { ReactiveNode, SignalNode, ComputedNode } from '../types';
+import type { ReactiveNode, SignalNode } from '../types';
 
 /**
  * Dependency graph for tracking reactive relationships.
@@ -288,7 +288,7 @@ export class DependencyGraph {
       const node = this.nodeMap.get(depId);
       if (node && !node.disposed) {
         if ('dirty' in node) {
-          (node as ComputedNode).dirty = true;
+          node.dirty = true;
         }
         marked.add(depId);
         this.markDirtyDFS(depId, marked);

@@ -34,7 +34,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
     return false;
   }
 
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   return proto === null || proto === Object.prototype;
 }
 
@@ -53,7 +53,7 @@ export const isArray: (value: unknown) => value is unknown[] = Array.isArray;
  * @returns True if value is thenable
  */
 export function isPromise(value: unknown): value is Promise<unknown> {
-  return isObject(value) && isFunction((value as Record<string, unknown>).then);
+  return isObject(value) && isFunction(value.then);
 }
 
 /**

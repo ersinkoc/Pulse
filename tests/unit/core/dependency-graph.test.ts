@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DependencyGraph, getDependencyGraph, resetDependencyGraph } from '../../../src/core/dependency-graph';
+import { type DependencyGraph, getDependencyGraph, resetDependencyGraph } from '../../../src/core/dependency-graph';
 import type { SignalNode, ComputedNode, EffectNode } from '../../../src/types';
 
 describe('DependencyGraph', () => {

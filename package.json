@@ -6,6 +6,25 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "plugins": [
+        "./dist/plugins/index.d.ts"
+      ],
+      "react": [
+        "./dist/plugins/optional/react-plugin.d.ts"
+      ],
+      "vue": [
+        "./dist/plugins/optional/vue-plugin.d.ts"
+      ],
+      "svelte": [
+        "./dist/plugins/optional/svelte-plugin.d.ts"
+      ],
+      "operators": [
+        "./dist/plugins/optional/operators-plugin.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {
@@ -114,11 +133,6 @@
   "engines": {
     "node": ">=18"
   },
-  "dependencies": {
-    "@oxog/emitter": "^1.2.0",
-    "@oxog/plugin": "^1.1.0",
-    "@oxog/types": "^1.1.2"
-  },
   "peerDependencies": {
     "react": ">=18.0.0",
     "svelte": ">=4.0.0",
@@ -136,19 +150,23 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.0",
+    "@oxog/emitter": "^1.2.0",
     "@types/node": "^20.0.0",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
-    "@typescript-eslint/eslint-plugin": "^8.55.0",
-    "@typescript-eslint/parser": "^8.55.0",
     "@vitest/coverage-v8": "^4.1.12",
-    "eslint": "^9.0.0",
+    "eslint": "^10.0.0",
+    "globals": "^17.0.0",
     "jsdom": "^25.0.1",
     "prettier": "^3.0.0",
+    "publint": "^0.3.25",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "tsup": "^8.0.0",
-    "typescript": "^5.0.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12",
     "vue": "^3.5.46"
   }

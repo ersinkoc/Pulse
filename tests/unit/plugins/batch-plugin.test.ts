@@ -70,7 +70,7 @@ describe('batch-plugin', () => {
 
     it('should have onDestroy method', () => {
       expect(typeof BatchPlugin.onDestroy).toBe('function');
-      BatchPlugin.onDestroy?.();
+      void BatchPlugin.onDestroy?.();
     });
   });
 

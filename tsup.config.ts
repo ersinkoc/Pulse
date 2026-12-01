@@ -1,5 +1,10 @@
 import { defineConfig } from 'tsup';
 
+// Shared @oxog code is bundled, so the published package has no runtime
+// dependencies: the JavaScript inlines @oxog/emitter (the kernel's private event
+// bus), and the declarations would inline any @oxog type the API used.
+const OXOG = /^@oxog\//;
+
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
@@ -10,7 +15,7 @@ export default defineConfig({
     'plugins/optional/operators-plugin': 'src/plugins/optional/operators-plugin.ts',
   },
   format: ['cjs', 'esm'],
-  dts: true,
+  dts: { resolve: [OXOG] },
   // One shared copy of the reactive core across all entry points; separate
   // copies would keep independent dependency graphs and break reactivity.
   splitting: true,
@@ -18,6 +23,7 @@ export default defineConfig({
   clean: true,
   treeshake: true,
   minify: false,
+  noExternal: [OXOG],
   external: ['react', 'vue', 'svelte', 'react/jsx-runtime'],
   esbuildOptions(options) {
     options.banner = {

@@ -602,7 +602,7 @@ describe('signal-plugin', () => {
     });
 
     it('should call onDestroy', () => {
-      SignalPlugin.onDestroy?.();
+      void SignalPlugin.onDestroy?.();
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Scheduler, getScheduler, resetScheduler, PRIORITY_HIGH, PRIORITY_NORMAL, PRIORITY_LOW } from '../../../src/core/scheduler';
+import { type Scheduler, getScheduler, resetScheduler, PRIORITY_HIGH, PRIORITY_NORMAL, PRIORITY_LOW } from '../../../src/core/scheduler';
 
 describe('Scheduler', () => {
   let scheduler: Scheduler;

@@ -19,7 +19,7 @@ Part of the **@oxog** ecosystem: [@oxog/plugin](https://npm.im/@oxog/plugin) · 
 - 📦 **Built-in Streams** - RxJS-compatible reactive streams with 30+ operators
 - 🎨 **Framework Agnostic** - Works with React, Vue, Svelte, or vanilla JS
 - 📦 **Batch Updates** - Automatic batching for optimal performance
-- 🔌 **Plugin Architecture** - Extensible via @oxog/plugin micro-kernel
+- 🔌 **Plugin Architecture** - Extensible micro-kernel with lifecycle events
 - 💪 **Full TypeScript** - Complete type safety out of the box
 
 ---
@@ -287,12 +287,12 @@ function Counter() {
 
 ## 🏗️ Plugin Architecture
 
-Built on @oxog/plugin micro-kernel:
+A small micro-kernel (its event bus is @oxog/emitter, bundled into the build):
 
 ```typescript
-import { getPulse } from '@oxog/pulse';
+import { getDefaultPulse } from '@oxog/pulse';
 
-const pulse = getPulse();
+const pulse = getDefaultPulse();
 
 // Install plugins
 pulse.use(myCustomPlugin);
