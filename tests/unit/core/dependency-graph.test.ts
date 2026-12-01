@@ -318,5 +318,16 @@ describe('DependencyGraph', () => {
       expect(snapshot.nodes.length).toBeGreaterThan(0);
       expect(snapshot.edges.length).toBeGreaterThan(0);
     });
+
+    it('names unnamed nodes after their id', () => {
+      const source = createSignalNode();
+      const dependent = createComputedNode();
+      graph.register(source);
+      graph.register(dependent);
+      graph.track(source, dependent);
+      const snapshot = graph.getSnapshot();
+      expect(snapshot.nodes).toEqual(['signal-Symbol(s', 'signal-Symbol(c']);
+      expect(snapshot.edges).toEqual([['signal-Symbol(s', 'signal-Symbol(c']]);
+    });
   });
 });

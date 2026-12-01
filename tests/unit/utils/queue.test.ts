@@ -188,6 +188,15 @@ describe('BoundedQueue', () => {
     expect(bq.toArray()).toEqual([]);
   });
 
+  it('should list items in order before the buffer is full', () => {
+    const bq = new BoundedQueue<number>(3);
+    bq.push(1);
+    bq.push(2);
+
+    expect(bq.isFull).toBe(false);
+    expect(bq.toArray()).toEqual([1, 2]);
+  });
+
   it('should handle single item queue', () => {
     const bq = new BoundedQueue<number>(1);
     bq.push(1);
