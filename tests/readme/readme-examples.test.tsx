@@ -19,6 +19,7 @@ import {
   stream,
   pipe,
   getDefaultPulse,
+  resetDefaultKernel,
 } from '../../src/index';
 import * as operators from '../../src/plugins/optional/operators-plugin';
 import { debounce, filter, map, switchMap } from '../../src/plugins/optional/operators-plugin';
@@ -226,9 +227,7 @@ describe('README examples', () => {
     const myCustomPlugin: PulsePlugin = {
       name: 'readme-custom',
       version: '1.0.0',
-      install(kernel) {
-        kernel.emit('signal:create', { from: 'plugin' });
-      },
+      install() {},
     };
     // README:begin
     const pulse = getDefaultPulse();
@@ -242,10 +241,17 @@ describe('README examples', () => {
     });
     // README:end
     expect(pulse.listPlugins()).toContain('readme-custom');
-    pulse.emit('signal:create', { from: 'test' });
-    expect(logs).toEqual(['Signal created: {"from":"test"}']);
+    const answer = signal(42, { name: 'answer' });
+    effect(() => undefined);
+    expect(logs).toEqual([
+      expect.stringMatching(/^Signal created: \{"type":"signal","name":"answer","timestamp":\d+\}$/),
+      expect.stringMatching(/^Signal created: \{"type":"effect","name":"pulse-\d+","timestamp":\d+\}$/),
+    ]);
+    expect(answer.get()).toBe(42);
     pulse.unregister('readme-custom');
+    resetDefaultKernel(); // drop the README's listener
   });
+
 });
 
 describe('README API listings', () => {

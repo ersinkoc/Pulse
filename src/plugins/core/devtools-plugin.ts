@@ -14,6 +14,7 @@ import { getDependencyGraph } from '../../core/dependency-graph';
 let devToolsEnabled = false;
 let devToolsOptions: DevToolsOptions = {};
 const signalChangeCallbacks = new Set<(info: SignalChangeInfo) => void>();
+const delivered = new WeakSet<SignalChangeInfo>();
 
 /**
  * Enable DevTools for debugging.
@@ -91,6 +92,14 @@ export function onSignalChange(callback: (info: SignalChangeInfo) => void): () =
 export function notifySignalChange(info: SignalChangeInfo): void {
   if (!devToolsEnabled || !devToolsOptions.trace) {
     return;
+  }
+  // A change reported directly by a signal is also emitted as the kernel's
+  // `signal:change` event, which this plugin forwards: deliver it once.
+  if (typeof info === 'object' && info !== null) {
+    if (delivered.has(info)) {
+      return;
+    }
+    delivered.add(info);
   }
 
   for (const callback of signalChangeCallbacks) {

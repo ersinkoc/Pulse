@@ -10,8 +10,10 @@ import type {
   StreamOptions,
   PulsePlugin,
   Signal,
+  StreamLifecycleEvent,
 } from '../../types';
 import { PulseError } from '../../errors';
+import { addEventSink, emitEvent } from '../../core/events';
 
 type SignalFactory = <T>(initialValue: T) => Signal<T>;
 let _signalFactory: SignalFactory | null = null;
@@ -21,6 +23,14 @@ export function setSignalFactory(factory: SignalFactory): void {
 }
 
 let streamIdCounter = 0;
+
+function emitStreamEvent(event: 'stream:create' | 'stream:complete', id: symbol): void {
+  emitEvent(StreamPlugin, event, (): StreamLifecycleEvent => ({
+    id,
+    name: id.description ?? 'stream',
+    timestamp: Date.now(),
+  }));
+}
 
 function generateStreamId(): symbol {
   return Symbol(`stream-${++streamIdCounter}`);
@@ -54,6 +64,7 @@ class StreamImpl<T> implements Stream<T> {
   constructor(private options: StreamOptions = {}) {
     this.id = generateStreamId();
     this.bufferSize = options.bufferSize ?? 0;
+    emitStreamEvent('stream:create', this.id);
   }
 
   get disposed(): boolean {
@@ -115,6 +126,7 @@ class StreamImpl<T> implements Stream<T> {
     }
 
     this._completed = true;
+    emitStreamEvent('stream:complete', this.id);
 
     for (const observer of this.observers) {
       try {
@@ -327,8 +339,86 @@ export function derivedStream<T>(producer: StreamProducer<T>): Stream<T> {
  * );
  * ```
  */
+// Typed overloads (as in RxJS): each operator's input is the previous output,
+// so operator callbacks and the result are typed without annotations.
+export function pipe<T>(source: Stream<T>): Stream<T>;
+export function pipe<T, A>(
+  source: Stream<T>,
+  op1: Operator<T, A>
+): Stream<A>;
+export function pipe<T, A, B>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>
+): Stream<B>;
+export function pipe<T, A, B, C>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>
+): Stream<C>;
+export function pipe<T, A, B, C, D>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>
+): Stream<D>;
+export function pipe<T, A, B, C, D, E>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>,
+  op5: Operator<D, E>
+): Stream<E>;
+export function pipe<T, A, B, C, D, E, F>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>,
+  op5: Operator<D, E>,
+  op6: Operator<E, F>
+): Stream<F>;
+export function pipe<T, A, B, C, D, E, F, G>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>,
+  op5: Operator<D, E>,
+  op6: Operator<E, F>,
+  op7: Operator<F, G>
+): Stream<G>;
+export function pipe<T, A, B, C, D, E, F, G, H>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>,
+  op5: Operator<D, E>,
+  op6: Operator<E, F>,
+  op7: Operator<F, G>,
+  op8: Operator<G, H>
+): Stream<H>;
+export function pipe<T, A, B, C, D, E, F, G, H, I>(
+  source: Stream<T>,
+  op1: Operator<T, A>,
+  op2: Operator<A, B>,
+  op3: Operator<B, C>,
+  op4: Operator<C, D>,
+  op5: Operator<D, E>,
+  op6: Operator<E, F>,
+  op7: Operator<F, G>,
+  op8: Operator<G, H>,
+  op9: Operator<H, I>
+): Stream<I>;
+/** Any number of operators, with explicitly given input/output types. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- operators chain heterogeneous element types
-export function pipe<T, R>(source: Stream<T>, ...operators: Operator<any, any>[]): Stream<R> {
+export function pipe<T, R>(source: Stream<T>, ...operators: Operator<any, any>[]): Stream<R>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- operators chain heterogeneous element types
+export function pipe(source: Stream<unknown>, ...operators: Operator<any, any>[]): Stream<unknown> {
   let current: Stream<unknown> = source;
 
   for (const operator of operators) {
@@ -338,7 +428,7 @@ export function pipe<T, R>(source: Stream<T>, ...operators: Operator<any, any>[]
     current = operator(current);
   }
 
-  return current as Stream<R>;
+  return current;
 }
 
 /**
@@ -433,7 +523,9 @@ export const StreamPlugin: PulsePlugin = {
   version: '1.0.0',
 
   install(kernel): void {
-    kernel.emit('stream:create', { timestamp: Date.now() });
+    // stream:create / stream:complete are emitted on this kernel for every
+    // stream from now on.
+    addEventSink(kernel, StreamPlugin);
   },
 
   onDestroy(): void {

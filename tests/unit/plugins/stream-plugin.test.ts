@@ -12,6 +12,7 @@ import {
 import { signal } from '../../../src/plugins/core/signal-plugin';
 import { resetScheduler } from '../../../src/core/scheduler';
 import { PulseError } from '../../../src/errors';
+import { createPulse } from '../../../src/kernel';
 
 setSignalFactory(signal);
 
@@ -335,12 +336,21 @@ describe('stream-plugin', () => {
       expect(StreamPlugin.version).toBe('1.0.0');
     });
 
-    it('should emit stream:create event on install', () => {
-      const kernel = {
-        emit: vi.fn(),
-      };
-      StreamPlugin.install(kernel as any);
-      expect(kernel.emit).toHaveBeenCalledWith('stream:create', expect.any(Object));
+    it('emits stream:create and stream:complete on the installing kernel per stream', () => {
+      const kernel = createPulse();
+      kernel.use(StreamPlugin);
+      const events: Array<[string, string]> = [];
+      kernel.on('stream:create', (e) => events.push(['create', (e as { name: string }).name]));
+      kernel.on('stream:complete', (e) => events.push(['complete', (e as { name: string }).name]));
+      const s = stream<number>();
+      s.complete();
+      expect(events).toEqual([
+        ['create', 'stream-1'],
+        ['complete', 'stream-1'],
+      ]);
+      kernel.dispose();
+      stream<number>();
+      expect(events).toHaveLength(2);
     });
 
     it('should call resetStreamState on destroy', () => {

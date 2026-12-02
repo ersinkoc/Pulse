@@ -160,7 +160,30 @@ export interface DependencyGraph {
 }
 
 /**
- * Information about a signal change for DevTools.
+ * Payload of the kernel's `signal:create` and `signal:dispose` events, fired for
+ * every signal, computed and effect.
+ */
+export interface NodeLifecycleEvent {
+  type: 'signal' | 'computed' | 'effect';
+  id: symbol;
+  /** `options.name`, or the id's description (`pulse-<n>`) */
+  name: string;
+  timestamp: number;
+}
+
+/**
+ * Payload of the kernel's `stream:create` and `stream:complete` events.
+ */
+export interface StreamLifecycleEvent {
+  id: symbol;
+  /** The id's description (`stream-<n>`) */
+  name: string;
+  timestamp: number;
+}
+
+/**
+ * Information about a signal change for DevTools (also the payload of the
+ * kernel's `signal:change` event).
  */
 export interface SignalChangeInfo {
   name: string;

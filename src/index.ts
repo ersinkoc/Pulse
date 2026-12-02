@@ -25,6 +25,8 @@ export type {
   DevToolsOptions,
   DependencyGraph,
   SignalChangeInfo,
+  NodeLifecycleEvent,
+  StreamLifecycleEvent,
 } from './types';
 
 // Errors

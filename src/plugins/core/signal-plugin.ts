@@ -5,6 +5,9 @@
 
 import type {
   Disposable,
+  KernelEvent,
+  NodeLifecycleEvent,
+  SignalChangeInfo,
   Signal,
   Computed,
   Effect,
@@ -20,6 +23,7 @@ import { strictEqual } from '../../utils/equality';
 import { getDependencyGraph } from '../../core/dependency-graph';
 import { getScheduler } from '../../core/scheduler';
 import { notifySignalChange } from './devtools-plugin';
+import { addEventSink, emitEvent } from '../../core/events';
 
 type StreamConstructor = new <T>() => Stream<T> & {
   setProducer(producer: (output: Stream<T>) => (() => void) | void): void;
@@ -29,6 +33,23 @@ let _streamImpl: StreamConstructor | null = null;
 
 export function setStreamImpl(impl: StreamConstructor): void {
   _streamImpl = impl;
+}
+
+/**
+ * Emit `signal:create` / `signal:dispose` on the kernels that installed the
+ * signal plugin.
+ */
+function emitLifecycle(
+  event: KernelEvent,
+  type: NodeLifecycleEvent['type'],
+  node: { readonly id: symbol; readonly name?: string | undefined }
+): void {
+  emitEvent(SignalPlugin, event, (): NodeLifecycleEvent => ({
+    type,
+    id: node.id,
+    name: node.name ?? node.id.description ?? type,
+    timestamp: Date.now(),
+  }));
 }
 
 /**
@@ -90,6 +111,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     this.equals = options.equals ?? strictEqual;
 
     getDependencyGraph().register(this);
+    emitLifecycle('signal:create', 'signal', this);
   }
 
   get name(): string | undefined {
@@ -135,12 +157,14 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     const oldValue = this._value;
     this._value = newValue;
 
-    notifySignalChange({
+    const change: SignalChangeInfo = {
       name: this.options.name ?? this.id.description ?? 'signal',
       oldValue,
       newValue,
       timestamp: Date.now(),
-    });
+    };
+    notifySignalChange(change);
+    emitEvent(SignalPlugin, 'signal:change', () => change);
 
     const graph = getDependencyGraph();
     graph.markDirty(this);
@@ -206,6 +230,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
     this._disposed = true;
     this.subscribers.clear();
     getDependencyGraph().unregister(this);
+    emitLifecycle('signal:dispose', 'signal', this);
   }
 }
 
@@ -233,6 +258,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     this.fn = computeFn;
 
     getDependencyGraph().register(this);
+    emitLifecycle('signal:create', 'computed', this);
   }
 
   get name(): string | undefined {
@@ -312,6 +338,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     this._disposed = true;
     this.subscribers.clear();
     getDependencyGraph().unregister(this);
+    emitLifecycle('signal:dispose', 'computed', this);
     getDependencyGraph().clearDependencies(this);
   }
 
@@ -403,6 +430,7 @@ class EffectImpl implements Disposable, EffectNode {
     this.fn = () => this.track(effectFn);
 
     getDependencyGraph().register(this);
+    emitLifecycle('signal:create', 'effect', this);
 
     this.run();
   }
@@ -428,6 +456,7 @@ class EffectImpl implements Disposable, EffectNode {
     }
 
     getDependencyGraph().unregister(this);
+    emitLifecycle('signal:dispose', 'effect', this);
     getDependencyGraph().clearDependencies(this);
   }
 
@@ -586,7 +615,9 @@ export const SignalPlugin: PulsePlugin = {
   version: '1.0.0',
 
   install(kernel): void {
-    kernel.emit('signal:create', { timestamp: Date.now() });
+    // signal:create / signal:dispose / signal:change are emitted on this
+    // kernel for every signal, computed and effect from now on.
+    addEventSink(kernel, SignalPlugin);
   },
 
   onDestroy(): void {

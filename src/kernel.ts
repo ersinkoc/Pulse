@@ -4,17 +4,25 @@
  */
 
 import { createEmitter } from '@oxog/emitter';
-import type { PulsePlugin, KernelEvent, EventHandler, PulseKernel } from './types';
+import type {
+  PulsePlugin,
+  KernelEvent,
+  EventHandler,
+  PulseKernel,
+  SignalChangeInfo,
+  NodeLifecycleEvent,
+  StreamLifecycleEvent,
+} from './types';
 
 interface PulseEvents {
   'plugin:installed': { name: string };
   'plugin:unregistered': { name: string };
   'plugin:error': { name: string; error: unknown };
-  'signal:change': { name: string; oldValue: unknown; newValue: unknown };
-  'signal:create': { timestamp: number };
-  'signal:dispose': { name: string };
-  'stream:create': { timestamp: number };
-  'stream:complete': { name: string };
+  'signal:change': SignalChangeInfo;
+  'signal:create': NodeLifecycleEvent;
+  'signal:dispose': NodeLifecycleEvent;
+  'stream:create': StreamLifecycleEvent;
+  'stream:complete': StreamLifecycleEvent;
   'error': Error;
   [key: string]: unknown;
 }
@@ -97,6 +105,20 @@ class PulseKernelImpl implements PulseKernel {
 
   emit(event: KernelEvent, payload?: unknown): void {
     this.emitter.emit(event, payload as PulseEvents[typeof event]);
+  }
+
+  /**
+   * Whether a handler (including `*` and `prefix:*` wildcards) would receive
+   * `event`.
+   * @internal
+   */
+  hasListeners(event: KernelEvent): boolean {
+    const separator = event.indexOf(':');
+    return (
+      this.emitter.hasListeners(event) ||
+      this.emitter.hasListeners('*') ||
+      (separator > 0 && this.emitter.hasListeners(`${event.slice(0, separator)}:*`))
+    );
   }
 
   dispose(): void {

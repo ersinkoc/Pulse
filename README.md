@@ -322,6 +322,18 @@ pulse.on('signal:create', (data) => {
 });
 ```
 
+Lifecycle events are emitted on every kernel that installed the core plugin
+owning them (the default kernel installs them all on import):
+
+| Event | When | Payload |
+|-------|------|---------|
+| `signal:create` | a signal, computed or effect is created | `{ type: 'signal' \| 'computed' \| 'effect', id, name, timestamp }` |
+| `signal:dispose` | one of them is disposed | same as `signal:create` |
+| `signal:change` | a signal's value changes | `{ name, oldValue, newValue, timestamp }` |
+| `stream:create` | a stream is created (operator outputs included) | `{ id, name, timestamp }` |
+| `stream:complete` | a stream completes | same as `stream:create` |
+
+`name` is the `name` option, or the node's id (`pulse-<n>`, `stream-<n>`).
 ---
 
 ## 📊 Comparison

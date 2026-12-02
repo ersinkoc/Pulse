@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createPulse } from '../../../src/kernel';
 import {
   signal,
   computed,
@@ -593,12 +594,17 @@ describe('signal-plugin', () => {
       expect(SignalPlugin.version).toBe('1.0.0');
     });
 
-    it('should call install and emit event', () => {
-      const kernel = {
-        emit: vi.fn(),
-      };
-      SignalPlugin.install(kernel as any);
-      expect(kernel.emit).toHaveBeenCalledWith('signal:create', expect.any(Object));
+    it('emits signal:create on the installing kernel for every node', () => {
+      const kernel = createPulse();
+      kernel.use(SignalPlugin);
+      const types: string[] = [];
+      const off = kernel.on('signal:create', (e) => types.push((e as { type: string }).type));
+      const s = signal(1);
+      computed(() => s.get());
+      effect(() => undefined).dispose();
+      off();
+      kernel.dispose();
+      expect(types).toEqual(['signal', 'computed', 'effect']);
     });
 
     it('should call onDestroy', () => {

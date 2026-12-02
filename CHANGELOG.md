@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README imports `merge`, `combineLatest`, `withLatestFrom`, `zip` and `race` from `@oxog/pulse/operators`, but none of them were exported there (nor `concat` and `forkJoin`, listed in the specification). `merge` and `combineLatest` are now re-exported from `@oxog/pulse/operators`, and `withLatestFrom`, `zip`, `race`, `concat` and `forkJoin` are added with RxJS semantics (see Added).
 - The README's "Search with Debounce" example (`switchMap(async (q) => ...)`) did not compile and failed at runtime with "inner.subscribe is not a function". `switchMap`, `mergeMap`, `concatMap` and `exhaustMap` now accept a function that returns a promise (it emits the resolved value, then completes; a rejection becomes an error).
 - `retry(n)`: a source that reported several errors in one attempt used up one retry per error, sent the final error more than once and stayed subscribed after giving up. Retrying an operator chain also replayed the error of the failed run, so a retry could never recover. Now each attempt counts at most one failure, every attempt of an operator chain is a fresh run, and the next attempt starts after a macrotask. A plain `stream()` that has errored replays its error to every subscriber, so each attempt fails once until the retries are used up. Values emitted on such a stream after its error no longer reach the subscriber through the failed attempt.
+- The kernel's lifecycle events (`signal:create`, `signal:dispose`, `signal:change`, `stream:create`, `stream:complete`) were never emitted for actual signals and streams; `signal:create` and `stream:create` fired only once, with a `{ timestamp }` payload, when the core plugins were installed, so the README's `pulse.on('signal:create', ...)` example never saw a signal. They are now emitted on every kernel that installed the owning core plugin (the default kernel on import): `signal:create`/`signal:dispose` for every signal, computed and effect (`{ type, id, name, timestamp }`), `signal:change` for every signal change, `stream:create`/`stream:complete` for every stream (`{ id, name, timestamp }`). The install-time events are gone. DevTools still reports each change once.
 - `signal.toStream()` / `computed.toStream()` emitted the current value when the stream was created, before anyone could subscribe, so it was lost. Each new subscriber now receives the current value first, then every change (like a BehaviorSubject), and the signal is subscribed only while the stream has subscribers.
 
 ### Added
@@ -33,9 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `concat(...streams)` subscribes to each stream after the previous one completes.
   - `forkJoin(...streams)` emits the last values once all streams complete.
 - `StreamInput<T>` type (`Stream<T> | PromiseLike<T>`) for the higher-order operators.
+- Typed `pipe()` overloads for up to nine operators (as in RxJS): operator callbacks get the element type of the previous stage and the result is typed, without annotations (`pipe(search$, filter(q => q.length > 2), map(q => q.length))` is a `Stream<number>` with `q: string`). The variadic `pipe<T, R>(source, ...operators)` form remains for explicit types and longer chains; a chain whose operator types do not fit falls back to it and is typed `Stream<unknown>`.
+- `NodeLifecycleEvent` and `StreamLifecycleEvent` payload types.
 
 ### Documentation
 - README: every example now compiles under `strict` and is run by `tests/readme/readme-examples.test.tsx`, which also fails when a README example changes without the test. Added a "Stream semantics" section (hot streams, lazy operators, `toStream()`, `retry()`).
+- README: the plugin section documents the lifecycle events and their payloads; the README test listens to the real `signal:create` event. `tests/types/pipe-types.test.ts` checks the inferred `pipe()` types under `strict`.
 
 ### Internal
 - `persist-plugin`, `history-plugin`, `core/disposal` and `devtools-plugin` are no longer excluded from coverage and have their own tests.
