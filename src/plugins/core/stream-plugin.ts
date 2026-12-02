@@ -44,6 +44,8 @@ class StreamImpl<T> implements Stream<T> {
   private producer: StreamProducer<T> | null = null;
   private teardown: (() => void) | null = null;
   private active = false;
+  // Value delivered to each new subscriber first (signal.toStream()).
+  private currentValue: (() => { value: T } | null) | null = null;
 
   private observers = new Set<Observer<T>>();
   private buffer: T[] = [];
@@ -142,6 +144,15 @@ class StreamImpl<T> implements Stream<T> {
       }
     }
 
+    const current = this.currentValue?.();
+    if (current) {
+      try {
+        obs.next?.(current.value);
+      } catch (err) {
+        this.handleError(err as Error, obs);
+      }
+    }
+
     if (this._error) {
       try {
         obs.error?.(this._error);
@@ -163,8 +174,22 @@ class StreamImpl<T> implements Stream<T> {
     return () => {
       if (this.observers.delete(obs) && this.observers.size === 0) {
         this.deactivate();
+        // The next subscriber starts a fresh run of a derived stream, without
+        // the error of the previous run (this is what lets retry() recover).
+        if (this.producer && !this._completed) {
+          this._error = null;
+        }
       }
     };
+  }
+
+  /**
+   * Deliver `read()`'s value to every new subscriber before anything else,
+   * like a BehaviorSubject; `read()` returns null when there is none.
+   * @internal
+   */
+  setCurrentValue(read: () => { value: T } | null): void {
+    this.currentValue = read;
   }
 
   /**

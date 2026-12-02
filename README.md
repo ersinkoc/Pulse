@@ -116,7 +116,7 @@ count.value;        // Property accessor (get/set)
 count.update(n => n + 1);  // Update with function
 count.peek();       // Read without tracking
 count.subscribe(fn); // Subscribe to changes
-count.toStream();   // Convert to Stream
+count.toStream();   // Stream: current value on subscribe, then every change
 count.dispose();    // Cleanup
 ```
 
@@ -158,7 +158,7 @@ import {
   debounce, throttle, delay, timeout, sample,
   
   // Combination
-  merge, combineLatest, withLatestFrom, zip, race,
+  merge, combineLatest, withLatestFrom, zip, race, concat, forkJoin,
   
   // Higher-Order
   switchMap, mergeMap, concatMap, exhaustMap,
@@ -170,6 +170,25 @@ import {
   tap, finalize, defaultIfEmpty, count, find, isEmpty
 } from '@oxog/pulse/operators';
 ```
+
+Combination: `merge`, `combineLatest`, `zip`, `race`, `concat` and `forkJoin`
+create a stream from several streams; `withLatestFrom(...others)` is used in
+`pipe()`. `switchMap`, `mergeMap`, `concatMap` and `exhaustMap` accept a
+function returning a stream or a promise.
+
+### Stream semantics
+
+- Streams are hot: a value is delivered to the subscribers present when it is
+  emitted. Operator outputs subscribe to their sources when they get their first
+  subscriber and unsubscribe (clearing timers) when the last one leaves, the
+  output completes or it is disposed; a new subscriber starts a fresh run.
+- `signal.toStream()` / `computed.toStream()` deliver the current value to each
+  new subscriber, then every change (like a BehaviorSubject).
+- `retry(n)` subscribes again to its source after an error, up to `n` times. Each
+  attempt counts at most one failure, and the next attempt starts after a
+  macrotask. An operator chain restarts with a fresh run on each attempt; a plain
+  `stream()` that has errored replays its error to every new subscriber, so each
+  attempt fails once until the retries are used up.
 
 ---
 
@@ -185,12 +204,12 @@ const doubled = computed(() => count.get() * 2);
 const quadrupled = computed(() => doubled.get() * 2);
 
 effect(() => {
-  document.getElementById('count').textContent = count.get();
-  document.getElementById('doubled').textContent = doubled.get();
-  document.getElementById('quadrupled').textContent = quadrupled.get();
+  document.getElementById('count')!.textContent = String(count.get());
+  document.getElementById('doubled')!.textContent = String(doubled.get());
+  document.getElementById('quadrupled')!.textContent = String(quadrupled.get());
 });
 
-document.getElementById('increment').addEventListener('click', () => {
+document.getElementById('increment')!.addEventListener('click', () => {
   count.update(n => n + 1);
 });
 ```
@@ -244,7 +263,7 @@ results$.subscribe(results => {
 
 // In your input handler
 input.addEventListener('input', (e) => {
-  search$.next(e.target.value);
+  search$.next((e.target as HTMLInputElement).value);
 });
 ```
 

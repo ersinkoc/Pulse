@@ -21,11 +21,46 @@ import { getDependencyGraph } from '../../core/dependency-graph';
 import { getScheduler } from '../../core/scheduler';
 import { notifySignalChange } from './devtools-plugin';
 
-type StreamConstructor = new <T>() => Stream<T>;
+type StreamConstructor = new <T>() => Stream<T> & {
+  setProducer(producer: (output: Stream<T>) => (() => void) | void): void;
+  setCurrentValue(read: () => { value: T } | null): void;
+};
 let _streamImpl: StreamConstructor | null = null;
 
 export function setStreamImpl(impl: StreamConstructor): void {
   _streamImpl = impl;
+}
+
+/**
+ * Stream of a signal's or computed's values: every new subscriber first
+ * receives the current value (like a BehaviorSubject), then every change.
+ * The source is subscribed only while the stream has subscribers.
+ */
+function toValueStream<T>(
+  source: { subscribe(listener: (value: T) => void): () => void; peek(): T; readonly disposed: boolean },
+  emitsOnSubscribe: boolean
+): Stream<T> {
+  if (!_streamImpl) {
+    throw new PulseError('STREAM_NOT_INITIALIZED', 'Stream implementation not set. Import stream-plugin first.');
+  }
+  const output = new _streamImpl<T>();
+  output.setCurrentValue(() => (source.disposed ? null : { value: source.peek() }));
+  output.setProducer((out) => {
+    if (source.disposed) {
+      return;
+    }
+    // A computed calls a new listener with its current value at once; the
+    // subscriber already received it.
+    let connecting = emitsOnSubscribe;
+    const unsubscribe = source.subscribe((value) => {
+      if (!connecting) {
+        out.next(value);
+      }
+    });
+    connecting = false;
+    return unsubscribe;
+  });
+  return output;
 }
 
 let currentEffect: EffectNode | null = null;
@@ -160,23 +195,7 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
   }
 
   toStream(): Stream<T> {
-    if (!_streamImpl) {
-      throw new PulseError('STREAM_NOT_INITIALIZED', 'Stream implementation not set. Import stream-plugin first.');
-    }
-    const output = new _streamImpl<T>();
-    
-    const unsubscribe = this.subscribe((value) => {
-      output.next(value);
-    });
-    
-    const originalDispose = output.dispose.bind(output);
-    output.dispose = () => {
-      unsubscribe();
-      originalDispose();
-    };
-    
-    output.next(this._value);
-    return output;
+    return toValueStream<T>(this, false);
   }
 
   dispose(): void {
@@ -282,23 +301,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
   }
 
   toStream(): Stream<T> {
-    if (!_streamImpl) {
-      throw new PulseError('STREAM_NOT_INITIALIZED', 'Stream implementation not set. Import stream-plugin first.');
-    }
-    const output = new _streamImpl<T>();
-    
-    const unsubscribe = this.subscribe((value) => {
-      output.next(value);
-    });
-    
-    const originalDispose = output.dispose.bind(output);
-    output.dispose = () => {
-      unsubscribe();
-      originalDispose();
-    };
-    
-    output.next(this._value as T);
-    return output;
+    return toValueStream<T>(this, true);
   }
 
   dispose(): void {

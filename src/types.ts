@@ -36,6 +36,10 @@ export interface Signal<T> extends Disposable {
   update(fn: (current: T) => T): void;
   /** Current value; assigning sets the signal (same as `set`) */
   value: T;
+  /**
+   * Stream of this value: each new subscriber first receives the current
+   * value (like a BehaviorSubject), then every change.
+   */
   toStream(): Stream<T>;
   subscribe(listener: (value: T) => void): () => void;
   peek(): T;
@@ -47,6 +51,10 @@ export interface Signal<T> extends Disposable {
 export interface Computed<T> extends Disposable {
   get(): T;
   readonly value: T;
+  /**
+   * Stream of this value: each new subscriber first receives the current
+   * value (like a BehaviorSubject), then every change.
+   */
   toStream(): Stream<T>;
   subscribe(listener: (value: T) => void): () => void;
   peek(): T;

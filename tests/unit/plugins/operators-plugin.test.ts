@@ -528,22 +528,48 @@ describe('operators', () => {
     });
 
     it('should retry and succeed', () => {
+      // A derived source starts a fresh run on every attempt.
       const s = stream<number>();
-      const result = pipe(s, retry(3));
+      let failures = 1;
+      const source = pipe<number, number>(
+        s,
+        map((x: number) => {
+          if (x === 2 && failures-- > 0) throw new Error('first error');
+          return x;
+        })
+      );
+      const result = pipe(source, retry(3));
 
       const fn = vi.fn();
       result.subscribe(fn);
 
       s.next(1);
-      s.error(new Error('first error'));
+      s.next(2); // fails the first attempt
 
       vi.advanceTimersByTime(0);
 
       s.next(2);
       s.complete();
 
-      expect(fn).toHaveBeenCalledWith(1);
-      expect(fn).toHaveBeenCalledWith(2);
+      expect(fn.mock.calls).toEqual([[1], [2]]);
+    });
+
+    it('counts an error replayed by the source as one failure per attempt', () => {
+      // A plain stream keeps its error and replays it to every subscriber.
+      const s = stream<number>();
+      const fn = vi.fn();
+      const onError = vi.fn();
+      pipe(s, retry(2)).subscribe({ next: fn, error: onError });
+
+      s.next(1);
+      s.error(new Error('stored'));
+      expect(onError).not.toHaveBeenCalled();
+      vi.runOnlyPendingTimers(); // attempt 2 fails
+      expect(onError).not.toHaveBeenCalled();
+      vi.runOnlyPendingTimers(); // attempt 3 fails: retries exhausted
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(fn.mock.calls).toEqual([[1]]);
     });
 
     it('should not retry if output disposed', () => {

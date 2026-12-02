@@ -20,6 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `withHistory()`: after `dispose()`, `canUndo()` stayed true and `undo()` set the signal to `undefined`.
 - `persist()`, `persistedSignal()`, `getPersisted()` and `clearPersisted()` threw when the browser blocks storage access (private browsing, sandboxed iframes, disabled cookies). The signal now keeps working in memory.
 - `DisposalManager`: a resource dropped by `clear()` could, once garbage collected, remove the resource registered later under the same ID and dispose its children. Disposing a child also left it listed in `getChildren()` of its parent.
+- The README imports `merge`, `combineLatest`, `withLatestFrom`, `zip` and `race` from `@oxog/pulse/operators`, but none of them were exported there (nor `concat` and `forkJoin`, listed in the specification). `merge` and `combineLatest` are now re-exported from `@oxog/pulse/operators`, and `withLatestFrom`, `zip`, `race`, `concat` and `forkJoin` are added with RxJS semantics (see Added).
+- The README's "Search with Debounce" example (`switchMap(async (q) => ...)`) did not compile and failed at runtime with "inner.subscribe is not a function". `switchMap`, `mergeMap`, `concatMap` and `exhaustMap` now accept a function that returns a promise (it emits the resolved value, then completes; a rejection becomes an error).
+- `retry(n)`: a source that reported several errors in one attempt used up one retry per error, sent the final error more than once and stayed subscribed after giving up. Retrying an operator chain also replayed the error of the failed run, so a retry could never recover. Now each attempt counts at most one failure, every attempt of an operator chain is a fresh run, and the next attempt starts after a macrotask. A plain `stream()` that has errored replays its error to every subscriber, so each attempt fails once until the retries are used up. Values emitted on such a stream after its error no longer reach the subscriber through the failed attempt.
+- `signal.toStream()` / `computed.toStream()` emitted the current value when the stream was created, before anyone could subscribe, so it was lost. Each new subscriber now receives the current value first, then every change (like a BehaviorSubject), and the signal is subscribed only while the stream has subscribers.
+
+### Added
+- Combination operators in `@oxog/pulse/operators`, all subscribing lazily and releasing their streams on unsubscribe, with an error ending the subscription:
+  - `withLatestFrom(...others)` pairs each source value with the latest values of the others.
+  - `zip(...streams)` pairs values by index.
+  - `race(...streams)` mirrors the first stream to emit, error or complete.
+  - `concat(...streams)` subscribes to each stream after the previous one completes.
+  - `forkJoin(...streams)` emits the last values once all streams complete.
+- `StreamInput<T>` type (`Stream<T> | PromiseLike<T>`) for the higher-order operators.
+
+### Documentation
+- README: every example now compiles under `strict` and is run by `tests/readme/readme-examples.test.tsx`, which also fails when a README example changes without the test. Added a "Stream semantics" section (hot streams, lazy operators, `toStream()`, `retry()`).
 
 ### Internal
 - `persist-plugin`, `history-plugin`, `core/disposal` and `devtools-plugin` are no longer excluded from coverage and have their own tests.

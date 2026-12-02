@@ -4,7 +4,41 @@
  */
 
 import type { Stream, Operator } from '../../types';
-import { stream, derivedStream } from '../core/stream-plugin';
+import { stream, derivedStream, merge, combineLatest } from '../core/stream-plugin';
+
+export { merge, combineLatest };
+
+/**
+ * What the higher-order operators accept from their projection function: a
+ * stream, or a promise (emits its value, then completes).
+ */
+export type StreamInput<T> = Stream<T> | PromiseLike<T>;
+
+function fromInput<T>(input: StreamInput<T>): Stream<T> {
+  if (typeof (input as Stream<T>).subscribe === 'function') {
+    return input as Stream<T>;
+  }
+  return derivedStream<T>((output) => {
+    let active = true;
+    (input as PromiseLike<T>).then(
+      (value) => {
+        if (active) {
+          output.next(value);
+          output.complete();
+        }
+      },
+      (error: unknown) => {
+        if (active) {
+          output.error(error instanceof Error ? error : new Error(String(error)));
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
+  });
+}
+
 
 // ============ Transformation Operators ============
 
@@ -685,6 +719,300 @@ export function sample<T>(sampler: Stream<unknown>): Operator<T, T> {
   });
 }
 
+// ============ Combination Operators ============
+
+/**
+ * Combine each value of the source with the latest values of `others`.
+ * Source values that arrive before every other stream has emitted are
+ * dropped. Completes when the source completes; an error from any stream is
+ * forwarded and ends the subscription.
+ *
+ * @example
+ * ```typescript
+ * pipe(click$, withLatestFrom(position$)) // emits [click, position]
+ * ```
+ */
+export function withLatestFrom<T, O extends unknown[]>(
+  ...others: { [K in keyof O]: Stream<O[K]> }
+): Operator<T, [T, ...O]> {
+  return (source: Stream<T>): Stream<[T, ...O]> => derivedStream<[T, ...O]>((output) => {
+    const latest: unknown[] = new Array(others.length);
+    const hasValue: boolean[] = new Array<boolean>(others.length).fill(false);
+    const unsubscribes: Array<() => void> = [];
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
+    };
+    const fail = (e: Error) => {
+      stop();
+      output.error(e);
+    };
+    const track = (unsubscribe: () => void) => {
+      if (stopped) unsubscribe();
+      else unsubscribes.push(unsubscribe);
+    };
+
+    others.forEach((other, index) => {
+      track(
+        other.subscribe({
+          next: (value) => {
+            latest[index] = value;
+            hasValue[index] = true;
+          },
+          error: fail,
+        })
+      );
+    });
+    if (stopped) return;
+    track(
+      source.subscribe({
+        next: (value) => {
+          if (hasValue.every(Boolean)) {
+            output.next([value, ...latest] as [T, ...O]);
+          }
+        },
+        error: fail,
+        complete: () => output.complete(),
+      })
+    );
+
+    return stop;
+  });
+}
+
+/**
+ * Pair the n-th values of every stream into arrays. Completes when a
+ * completed stream has no buffered value left (at once without streams); an
+ * error from any stream is forwarded and ends the subscription.
+ *
+ * @example
+ * ```typescript
+ * zip(a$, b$).subscribe(([a, b]) => console.log(a, b));
+ * ```
+ */
+export function zip<T extends unknown[]>(...streams: { [K in keyof T]: Stream<T[K]> }): Stream<T> {
+  return derivedStream<T>((output) => {
+    if (streams.length === 0) {
+      output.complete();
+      return;
+    }
+    const queues: unknown[][] = streams.map(() => []);
+    const completed: boolean[] = streams.map(() => false);
+    const unsubscribes: Array<() => void> = [];
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
+    };
+    const completeIfDrained = () => {
+      if (!stopped && queues.some((queue, index) => completed[index] && queue.length === 0)) {
+        stop();
+        output.complete();
+      }
+    };
+
+    streams.forEach((s, index) => {
+      if (stopped) return;
+      const unsubscribe = s.subscribe({
+        next: (value) => {
+          (queues[index] as unknown[]).push(value);
+          if (queues.every((queue) => queue.length > 0)) {
+            output.next(queues.map((queue) => queue.shift()) as T);
+            completeIfDrained();
+          }
+        },
+        error: (e) => {
+          stop();
+          output.error(e);
+        },
+        complete: () => {
+          completed[index] = true;
+          completeIfDrained();
+        },
+      });
+      if (stopped) unsubscribe();
+      else unsubscribes.push(unsubscribe);
+    });
+
+    return stop;
+  });
+}
+
+/**
+ * Mirror the first stream that emits, errors or completes; the others are
+ * unsubscribed. Without streams it never emits (as in RxJS).
+ *
+ * @example
+ * ```typescript
+ * race(fast$, slow$).subscribe(console.log);
+ * ```
+ */
+export function race<T>(...streams: Stream<T>[]): Stream<T> {
+  return derivedStream<T>((output) => {
+    let winner = -1;
+    const unsubscribes: Array<(() => void) | null> = streams.map(() => null);
+    const win = (index: number): boolean => {
+      if (winner === -1) {
+        winner = index;
+        unsubscribes.forEach((unsubscribe, i) => {
+          if (i !== index) unsubscribe?.();
+        });
+      }
+      return winner === index;
+    };
+
+    streams.forEach((s, index) => {
+      if (winner !== -1) return;
+      const unsubscribe = s.subscribe({
+        next: (value) => {
+          if (win(index)) output.next(value);
+        },
+        error: (e) => {
+          if (win(index)) output.error(e);
+        },
+        complete: () => {
+          if (win(index)) output.complete();
+        },
+      });
+      if (winner === -1 || winner === index) {
+        unsubscribes[index] = unsubscribe;
+      } else {
+        unsubscribe();
+      }
+    });
+
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe?.());
+  });
+}
+
+/**
+ * Emit the values of each stream in turn, subscribing to the next one when
+ * the previous one completes. Pulse streams are hot: values a later stream
+ * emits before its turn are not seen. An error is forwarded and ends the
+ * subscription; completes after the last stream (at once without streams).
+ *
+ * @example
+ * ```typescript
+ * concat(intro$, main$).subscribe(console.log);
+ * ```
+ */
+export function concat<T>(...streams: Stream<T>[]): Stream<T> {
+  return derivedStream<T>((output) => {
+    let index = 0;
+    let unsubscribe: (() => void) | null = null;
+    let stopped = false;
+    let subscribing = false;
+
+    const subscribeNext = () => {
+      subscribing = true;
+      try {
+        while (!stopped) {
+          if (index >= streams.length) {
+            output.complete();
+            return;
+          }
+          const current = streams[index++] as Stream<T>;
+          let done = false;
+          const unsubscribeCurrent = current.subscribe({
+            next: (value) => output.next(value),
+            error: (e) => {
+              stopped = true;
+              unsubscribe?.();
+              unsubscribe = null;
+              output.error(e);
+            },
+            complete: () => {
+              done = true;
+              // A synchronous completion is handled by the loop below.
+              if (!subscribing) {
+                unsubscribe?.();
+                unsubscribe = null;
+                subscribeNext();
+              }
+            },
+          });
+          if (!done && !stopped) {
+            unsubscribe = unsubscribeCurrent;
+            return;
+          }
+          unsubscribeCurrent();
+        }
+      } finally {
+        subscribing = false;
+      }
+    };
+
+    subscribeNext();
+
+    return () => {
+      stopped = true;
+      unsubscribe?.();
+      unsubscribe = null;
+    };
+  });
+}
+
+/**
+ * Wait for every stream to complete, then emit an array with the last value
+ * of each and complete. Completes without emitting if a stream completes
+ * without a value; an error is forwarded and ends the subscription. Without
+ * streams it completes at once.
+ *
+ * @example
+ * ```typescript
+ * forkJoin(user$, settings$).subscribe(([user, settings]) => render(user, settings));
+ * ```
+ */
+export function forkJoin<T extends unknown[]>(...streams: { [K in keyof T]: Stream<T[K]> }): Stream<T> {
+  return derivedStream<T>((output) => {
+    if (streams.length === 0) {
+      output.complete();
+      return;
+    }
+    const last: unknown[] = new Array(streams.length);
+    const hasValue: boolean[] = new Array<boolean>(streams.length).fill(false);
+    let remaining = streams.length;
+    let finished = false;
+    const unsubscribes: Array<() => void> = [];
+    const stop = () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+
+    streams.forEach((s, index) => {
+      if (finished) return;
+      const unsubscribe = s.subscribe({
+        next: (value) => {
+          last[index] = value;
+          hasValue[index] = true;
+        },
+        error: (e) => {
+          finished = true;
+          stop();
+          output.error(e);
+        },
+        complete: () => {
+          if (finished) return;
+          if (!hasValue[index]) {
+            finished = true;
+            stop();
+            output.complete();
+            return;
+          }
+          remaining--;
+          if (remaining === 0) {
+            finished = true;
+            output.next([...last] as T);
+            output.complete();
+          }
+        },
+      });
+      if (finished) unsubscribe();
+      else unsubscribes.push(unsubscribe);
+    });
+
+    return stop;
+  });
+}
+
 // ============ Higher-Order Operators ============
 
 /**
@@ -695,7 +1023,7 @@ export function sample<T>(sampler: Stream<unknown>): Operator<T, T> {
  * @param fn - Function returning inner stream
  * @returns Operator
  */
-export function switchMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
+export function switchMap<T, R>(fn: (value: T) => StreamInput<R>): Operator<T, R> {
   return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     let innerUnsubscribe: (() => void) | null = null;
     let innerActive = false;
@@ -706,7 +1034,7 @@ export function switchMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
         innerUnsubscribe?.();
         innerUnsubscribe = null;
         try {
-          const inner = fn(value);
+          const inner = fromInput(fn(value));
           innerActive = true;
           const unsubscribeInner = inner.subscribe({
             next: (v) => output.next(v),
@@ -750,7 +1078,7 @@ export function switchMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
  * @param fn - Function returning inner stream
  * @returns Operator
  */
-export function mergeMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
+export function mergeMap<T, R>(fn: (value: T) => StreamInput<R>): Operator<T, R> {
   return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     const innerSubscriptions = new Set<() => void>();
     let activeInners = 0;
@@ -759,7 +1087,7 @@ export function mergeMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
     const unsubscribe = source.subscribe({
       next: (value) => {
         try {
-          const inner = fn(value);
+          const inner = fromInput(fn(value));
           activeInners++;
           let done = false;
           const unsubscribeInner = inner.subscribe({
@@ -809,7 +1137,7 @@ export const flatMap = mergeMap;
  * @param fn - Function returning inner stream
  * @returns Operator
  */
-export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
+export function concatMap<T, R>(fn: (value: T) => StreamInput<R>): Operator<T, R> {
   return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     const queue: T[] = [];
     let isProcessing = false;
@@ -828,7 +1156,7 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
       const value = queue.shift() as T;
 
       try {
-        const inner = fn(value);
+        const inner = fromInput(fn(value));
         let done = false;
         const unsubscribeInner = inner.subscribe({
           next: (v) => output.next(v),
@@ -880,7 +1208,7 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
  * @param fn - Function returning inner stream
  * @returns Operator
  */
-export function exhaustMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
+export function exhaustMap<T, R>(fn: (value: T) => StreamInput<R>): Operator<T, R> {
   return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     let innerUnsubscribe: (() => void) | null = null;
     let isExhausted = false;
@@ -891,7 +1219,7 @@ export function exhaustMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
         if (isExhausted) return;
 
         try {
-          const inner = fn(value);
+          const inner = fromInput(fn(value));
           isExhausted = true;
           const unsubscribeInner = inner.subscribe({
             next: (v) => output.next(v),
@@ -965,7 +1293,14 @@ export function catchError<T>(fn: (error: Error) => Stream<T>): Operator<T, T> {
 }
 
 /**
- * Retry on error.
+ * Retry on error: subscribe to the source again, up to `count` times.
+ *
+ * Each attempt is one subscription to the source and counts at most one
+ * failure (its first error; later events of a failed attempt are ignored).
+ * The next attempt starts after a macrotask. An operator chain starts a fresh
+ * run on every attempt; a plain `stream()` that has errored replays its error
+ * to every subscriber, so each attempt fails once until the retries are used
+ * up and the last error is forwarded.
  *
  * @typeParam T - Value type
  * @param count - Number of retries
@@ -977,26 +1312,44 @@ export function retry<T>(count: number): Operator<T, T> {
     let unsubscribe: (() => void) | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const doSubscribe = () => {
-      unsubscribe = source.subscribe({
-        next: (value) => output.next(value),
+    // Each attempt is one subscription to the source. Its first error ends the
+    // attempt (later events of that attempt are ignored) and counts as one
+    // failure; the next attempt subscribes again after a macrotask, so an
+    // error the source replays to every subscriber fails each attempt once.
+    const attempt = () => {
+      let failed = false;
+      const unsubscribeAttempt = source.subscribe({
+        next: (value) => {
+          if (!failed) output.next(value);
+        },
         error: (e) => {
+          if (failed) return;
+          failed = true;
+          unsubscribe?.();
+          unsubscribe = null;
           if (retries < count) {
             retries++;
             retryTimer = setTimeout(() => {
               retryTimer = null;
-              unsubscribe?.();
-              doSubscribe();
+              attempt();
             }, 0);
           } else {
             output.error(e);
           }
         },
-        complete: () => output.complete(),
+        complete: () => {
+          if (!failed) output.complete();
+        },
       });
+      if (failed) {
+        // Failed synchronously while subscribing (replayed error).
+        unsubscribeAttempt();
+      } else {
+        unsubscribe = unsubscribeAttempt;
+      }
     };
 
-    doSubscribe();
+    attempt();
 
     return () => {
       if (retryTimer) {
@@ -1004,6 +1357,7 @@ export function retry<T>(count: number): Operator<T, T> {
         retryTimer = null;
       }
       unsubscribe?.();
+      unsubscribe = null;
     };
   });
 }

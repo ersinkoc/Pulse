@@ -283,14 +283,14 @@ describe('signal-plugin', () => {
       s.subscribe(fn);
       
       count.set(2);
-      expect(fn).toHaveBeenCalledTimes(1);
-      expect(fn).toHaveBeenCalledWith(2);
+      // the current value on subscribe, then the change
+      expect(fn.mock.calls).toEqual([[1], [2]]);
       
       s.dispose();
       
       count.set(5);
       
-      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenCalledTimes(2);
     });
 
     it('should support toStream on computed - changes propagate', () => {
