@@ -19,7 +19,11 @@ const observerCount = (s: Stream<unknown>): number =>
   (s as unknown as { observers: Set<unknown> }).observers.size;
 
 function record<T>(s: Stream<T>) {
-  const log: { values: T[]; errors: string[]; completed: boolean } = { values: [], errors: [], completed: false };
+  const log: { values: T[]; errors: string[]; completed: boolean } = {
+    values: [],
+    errors: [],
+    completed: false,
+  };
   const unsubscribe = s.subscribe({
     next: (v) => log.values.push(v),
     error: (e) => log.errors.push(e.message),
@@ -304,7 +308,11 @@ describe('higher-order operators with promises', () => {
     const source = stream<number>();
     const pending: Array<(value: string) => void> = [];
     const { log } = record(
-      source.pipe(switchMap((n: number) => new Promise<string>((resolve) => pending.push((v) => resolve(`${n}${v}`)))))
+      source.pipe(
+        switchMap(
+          (n: number) => new Promise<string>((resolve) => pending.push((v) => resolve(`${n}${v}`)))
+        )
+      )
     );
     source.next(1);
     source.next(2);

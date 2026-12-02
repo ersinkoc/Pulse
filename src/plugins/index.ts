@@ -11,8 +11,4 @@ export {
   PersistPlugin,
 } from './optional/persist-plugin';
 
-export {
-  withHistory,
-  signalWithHistory,
-  HistoryPlugin,
-} from './optional/history-plugin';
+export { withHistory, signalWithHistory, HistoryPlugin } from './optional/history-plugin';

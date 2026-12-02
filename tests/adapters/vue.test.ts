@@ -2,7 +2,12 @@
 import { describe, it, expect } from 'vitest';
 import { createApp, defineComponent, h, nextTick, watch } from 'vue';
 import { signal, computed } from '../../src/index';
-import { toVueRef, toVueComputed, useSignal, VuePlugin } from '../../src/plugins/optional/vue-plugin';
+import {
+  toVueRef,
+  toVueComputed,
+  useSignal,
+  VuePlugin,
+} from '../../src/plugins/optional/vue-plugin';
 
 describe('Vue adapter', () => {
   it('keeps a writable ref in sync with a signal', async () => {

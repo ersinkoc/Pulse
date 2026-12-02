@@ -130,16 +130,13 @@ describe('equality', () => {
     });
 
     it('should compare multiple keys', () => {
-      const compareByIdAndName = keyEqual<{ id: number; name: string; age: number }>(
-        'id',
-        'name'
+      const compareByIdAndName = keyEqual<{ id: number; name: string; age: number }>('id', 'name');
+      expect(compareByIdAndName({ id: 1, name: 'A', age: 20 }, { id: 1, name: 'A', age: 30 })).toBe(
+        true
       );
-      expect(
-        compareByIdAndName({ id: 1, name: 'A', age: 20 }, { id: 1, name: 'A', age: 30 })
-      ).toBe(true);
-      expect(
-        compareByIdAndName({ id: 1, name: 'A', age: 20 }, { id: 1, name: 'B', age: 20 })
-      ).toBe(false);
+      expect(compareByIdAndName({ id: 1, name: 'A', age: 20 }, { id: 1, name: 'B', age: 20 })).toBe(
+        false
+      );
     });
   });
 });

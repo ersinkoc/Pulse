@@ -3,11 +3,7 @@
  * @module @oxog/pulse/core
  */
 
-export {
-  DependencyGraph,
-  getDependencyGraph,
-  resetDependencyGraph,
-} from './dependency-graph';
+export { DependencyGraph, getDependencyGraph, resetDependencyGraph } from './dependency-graph';
 
 export {
   Scheduler,
@@ -20,8 +16,4 @@ export {
 
 export type { EffectPriority } from './scheduler';
 
-export {
-  DisposalManager,
-  getDisposalManager,
-  resetDisposalManager,
-} from './disposal';
+export { DisposalManager, getDisposalManager, resetDisposalManager } from './disposal';

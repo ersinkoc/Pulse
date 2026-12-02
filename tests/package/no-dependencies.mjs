@@ -10,7 +10,11 @@ const manifestPath = require.resolve('@oxog/pulse/package.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 assert.deepEqual(Object.keys(manifest.dependencies ?? {}), [], 'no runtime dependencies');
 for (const name of ['@oxog/emitter', '@oxog/plugin', '@oxog/types']) {
-  assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' }, `${name} must not be installed`);
+  assert.throws(
+    () => require.resolve(name),
+    { code: 'MODULE_NOT_FOUND' },
+    `${name} must not be installed`
+  );
 }
 
 const files = [];
@@ -25,7 +29,11 @@ walk(join(dirname(manifestPath), 'dist'));
 for (const file of files) {
   // Code only: JSDoc examples mention '@oxog/pulse' itself
   const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(code, /from\s*['"]@oxog\/|require\(['"]@oxog\/|import\(['"]@oxog\//, `${file} imports an @oxog package`);
+  assert.doesNotMatch(
+    code,
+    /from\s*['"]@oxog\/|require\(['"]@oxog\/|import\(['"]@oxog\//,
+    `${file} imports an @oxog package`
+  );
 }
 
 // The kernel's bundled event bus works in both module systems.

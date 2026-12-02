@@ -3,7 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { StrictMode, createElement, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { signal, computed, stream } from '../../src/index';
-import { useSignal, useComputed, useStream, useLocalSignal, ReactPlugin } from '../../src/plugins/optional/react-plugin';
+import {
+  useSignal,
+  useComputed,
+  useStream,
+  useLocalSignal,
+  ReactPlugin,
+} from '../../src/plugins/optional/react-plugin';
 import type { Signal } from '../../src/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

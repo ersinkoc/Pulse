@@ -23,14 +23,14 @@ interface PulseEvents {
   'signal:dispose': NodeLifecycleEvent;
   'stream:create': StreamLifecycleEvent;
   'stream:complete': StreamLifecycleEvent;
-  'error': Error;
+  error: Error;
   [key: string]: unknown;
 }
 
 class PulseKernelImpl implements PulseKernel {
   readonly plugins: Map<string, PulsePlugin>;
   private emitter: ReturnType<typeof createEmitter<PulseEvents>>;
-  
+
   constructor(public readonly context: unknown = {}) {
     this.plugins = new Map();
     this.emitter = createEmitter<PulseEvents>();

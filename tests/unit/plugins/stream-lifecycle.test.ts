@@ -79,7 +79,11 @@ describe('stream lifecycle', () => {
 
     it('activates a chain only on subscribe and releases it on unsubscribe', () => {
       const source = stream<number>();
-      const out = pipe<number, number>(source, ops.map((x: number) => x * 2), ops.filter((x: number) => x > 2));
+      const out = pipe<number, number>(
+        source,
+        ops.map((x: number) => x * 2),
+        ops.filter((x: number) => x > 2)
+      );
       const values: number[] = [];
       expect(observerCount(source)).toBe(0);
       const unsubscribe = out.subscribe((v) => values.push(v));

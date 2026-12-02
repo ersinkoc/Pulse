@@ -16,7 +16,11 @@ import {
 const dom = (globalThis as { jsdom?: { window: Record<string, unknown> } }).jsdom?.window;
 for (const name of ['localStorage', 'sessionStorage'] as const) {
   if (dom && globalThis[name] !== dom[name]) {
-    Object.defineProperty(globalThis, name, { value: dom[name], configurable: true, writable: true });
+    Object.defineProperty(globalThis, name, {
+      value: dom[name],
+      configurable: true,
+      writable: true,
+    });
   }
 }
 

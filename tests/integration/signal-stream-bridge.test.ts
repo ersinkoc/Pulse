@@ -1,7 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { signal, computed, effect, setStreamImpl, resetSignalState } from '../../src/plugins/core/signal-plugin';
+import {
+  signal,
+  computed,
+  effect,
+  setStreamImpl,
+  resetSignalState,
+} from '../../src/plugins/core/signal-plugin';
 import { batch } from '../../src/plugins/core/batch-plugin';
-import { stream, pipe, merge, combineLatest, StreamImpl, setSignalFactory, resetStreamState } from '../../src/plugins/core/stream-plugin';
+import {
+  stream,
+  pipe,
+  merge,
+  combineLatest,
+  StreamImpl,
+  setSignalFactory,
+  resetStreamState,
+} from '../../src/plugins/core/stream-plugin';
 import { map, filter, debounce } from '../../src/plugins/optional/operators-plugin';
 import { resetDependencyGraph } from '../../src/core/dependency-graph';
 import { resetScheduler } from '../../src/core/scheduler';

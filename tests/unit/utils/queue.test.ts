@@ -123,7 +123,7 @@ describe('PriorityQueue', () => {
     pq.enqueue(3, 3);
     pq.enqueue(4, 1);
     pq.enqueue(5, 2);
-    
+
     expect(pq.dequeue()).toBe(4);
     expect(pq.dequeue()).toBe(5);
     expect(pq.dequeue()).toBe(3);

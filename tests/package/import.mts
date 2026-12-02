@@ -21,7 +21,9 @@ export const doubled: Computed<number> = computed(() => count.get() * 2);
 export const stop = effect(() => void doubled.get());
 batch(() => count.set(2));
 export const numbers: Stream<number> = stream<number>();
-export const labels: Stream<string> = numbers.pipe(filter((n: number) => n > 0)).pipe(map((n: number) => `#${n}`));
+export const labels: Stream<string> = numbers
+  .pipe(filter((n: number) => n > 0))
+  .pipe(map((n: number) => `#${n}`));
 export const history = signalWithHistory(0);
 export const store = toSvelteStore(count);
 const plugin: PulsePlugin = { name: 'noop', version: '1.0.0', install() {} };

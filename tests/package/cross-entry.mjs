@@ -7,7 +7,13 @@ import { toVueRef } from '@oxog/pulse/vue';
 
 // Entry points share one reactive core.
 let push;
-const store = { subscribe(run) { run(1); push = run; return () => {}; } };
+const store = {
+  subscribe(run) {
+    run(1);
+    push = run;
+    return () => {};
+  },
+};
 const fromStore = fromSvelteStore(store, 0);
 const scaled = computed(() => fromStore.get() * 10);
 assert.equal(scaled.get(), 10);

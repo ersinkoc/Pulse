@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { type Scheduler, getScheduler, resetScheduler, PRIORITY_HIGH, PRIORITY_NORMAL, PRIORITY_LOW } from '../../../src/core/scheduler';
+import {
+  type Scheduler,
+  getScheduler,
+  resetScheduler,
+  PRIORITY_HIGH,
+  PRIORITY_NORMAL,
+  PRIORITY_LOW,
+} from '../../../src/core/scheduler';
 
 describe('Scheduler', () => {
   let scheduler: Scheduler;
@@ -37,7 +44,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: true,
       };
-      
+
       scheduler.scheduleEffect(disposedEffect);
       expect(scheduler.pendingCount).toBe(0);
     });
@@ -50,7 +57,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
       scheduler.scheduleEffect(effect);
       expect(scheduler.pendingCount).toBe(0);
@@ -64,7 +71,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
       expect(fn).toHaveBeenCalled();
     });
@@ -79,12 +86,12 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.scheduleEffect(effect);
         expect(fn).not.toHaveBeenCalled();
       });
-      
+
       expect(fn).toHaveBeenCalled();
     });
 
@@ -96,14 +103,14 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.batch(() => {
           scheduler.scheduleEffect(effect);
         });
         expect(fn).not.toHaveBeenCalled();
       });
-      
+
       expect(fn).toHaveBeenCalled();
     });
 
@@ -115,14 +122,14 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       expect(() => {
         scheduler.batch(() => {
           scheduler.scheduleEffect(effect);
           throw new Error('batch error');
         });
       }).toThrow('batch error');
-      
+
       expect(scheduler.inBatch).toBe(false);
     });
   });
@@ -141,11 +148,11 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.scheduleEffect(effect);
       });
-      
+
       expect(callCount).toBe(1);
     });
 
@@ -157,12 +164,12 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.scheduleEffect(effect);
         effect.disposed = true;
       });
-      
+
       expect(fn).not.toHaveBeenCalled();
     });
 
@@ -174,18 +181,18 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       // Schedule effect
       scheduler.batch(() => {
         scheduler.scheduleEffect(effect);
       });
-      
+
       expect(fn).toHaveBeenCalledTimes(1);
-      
+
       // Reset and test disposed case
       fn.mockClear();
       effect.disposed = true;
-      
+
       // Try to schedule again - should not run
       scheduler.scheduleEffect({
         id: Symbol('effect2'),
@@ -193,7 +200,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: true,
       });
-      
+
       expect(fn).not.toHaveBeenCalled();
     });
 
@@ -211,7 +218,7 @@ describe('Scheduler', () => {
         cleanup: null as (() => void) | null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
       effect.cleanup = cleanupFn;
       scheduler.scheduleEffect(Object.assign({}, effect, { id: Symbol('effect2') }));
@@ -227,7 +234,7 @@ describe('Scheduler', () => {
         cleanup: errorCleanup,
         disposed: false,
       };
-      
+
       expect(() => {
         scheduler.scheduleEffect(effect);
       }).not.toThrow();
@@ -243,16 +250,16 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
-      
+
       expect(consoleSpy).toHaveBeenCalledWith('Effect error:', expect.any(Error));
       consoleSpy.mockRestore();
     });
 
     it('should respect priority order', () => {
       const order: number[] = [];
-      
+
       const lowEffect = {
         id: Symbol('low'),
         fn: () => {
@@ -261,7 +268,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       const normalEffect = {
         id: Symbol('normal'),
         fn: () => {
@@ -270,7 +277,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       const highEffect = {
         id: Symbol('high'),
         fn: () => {
@@ -279,13 +286,13 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.scheduleEffect(lowEffect, PRIORITY_LOW);
         scheduler.scheduleEffect(normalEffect, PRIORITY_NORMAL);
         scheduler.scheduleEffect(highEffect, PRIORITY_HIGH);
       });
-      
+
       expect(order).toEqual([1, 2, 3]);
     });
   });
@@ -305,7 +312,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
     });
   });
@@ -319,12 +326,12 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: false,
       };
-      
+
       scheduler.batch(() => {
         scheduler.scheduleEffect(effect);
         scheduler.clear();
       });
-      
+
       expect(fn).not.toHaveBeenCalled();
       expect(scheduler.pendingCount).toBe(0);
     });
@@ -339,7 +346,7 @@ describe('Scheduler', () => {
         cleanup: null,
         disposed: true,
       };
-      
+
       scheduler.scheduleEffect(effect);
       expect(fn).not.toHaveBeenCalled();
     });
@@ -352,7 +359,7 @@ describe('Scheduler', () => {
         cleanup: null as (() => void) | null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
       expect(effect.cleanup).toBe(cleanupFn);
     });
@@ -365,7 +372,7 @@ describe('Scheduler', () => {
         cleanup: null as (() => void) | null,
         disposed: false,
       };
-      
+
       scheduler.scheduleEffect(effect);
       expect(effect.cleanup).toBeNull();
     });

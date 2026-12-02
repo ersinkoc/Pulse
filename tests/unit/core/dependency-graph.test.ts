@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { type DependencyGraph, getDependencyGraph, resetDependencyGraph } from '../../../src/core/dependency-graph';
+import {
+  type DependencyGraph,
+  getDependencyGraph,
+  resetDependencyGraph,
+} from '../../../src/core/dependency-graph';
 import type { SignalNode, ComputedNode, EffectNode } from '../../../src/types';
 
 describe('DependencyGraph', () => {
@@ -137,17 +141,17 @@ describe('DependencyGraph', () => {
       const b = createComputedNode('b');
       const c = createComputedNode('c');
       const d = createComputedNode('d');
-      
+
       graph.register(a);
       graph.register(b);
       graph.register(c);
       graph.register(d);
-      
+
       graph.track(a, b);
       graph.track(a, c);
       graph.track(b, d);
       graph.track(c, d);
-      
+
       expect(graph.wouldCreateCycle(b, c)).toBe(false);
     });
   });
@@ -167,17 +171,17 @@ describe('DependencyGraph', () => {
       const a = createComputedNode('a');
       const b = createComputedNode('b');
       const c = createComputedNode('c');
-      
+
       graph.register(source);
       graph.register(a);
       graph.register(b);
       graph.register(c);
-      
+
       graph.track(source, a);
       graph.track(source, b);
       graph.track(a, c);
       graph.track(b, c);
-      
+
       expect(graph.detectCycle(source)).toBe(false);
       expect(graph.detectCycle(c)).toBe(false);
     });
@@ -186,15 +190,15 @@ describe('DependencyGraph', () => {
       const a = createComputedNode('a');
       const b = createComputedNode('b');
       const c = createComputedNode('c');
-      
+
       graph.register(a);
       graph.register(b);
       graph.register(c);
-      
+
       graph.track(a, b);
       graph.track(b, c);
       graph.track(c, a);
-      
+
       expect(graph.detectCycle(a)).toBe(true);
     });
 
@@ -202,15 +206,15 @@ describe('DependencyGraph', () => {
       const source = createSignalNode('source');
       const a = createComputedNode('a');
       const b = createComputedNode('b');
-      
+
       graph.register(source);
       graph.register(a);
       graph.register(b);
-      
+
       graph.track(source, a);
       graph.track(source, b);
       graph.track(a, b);
-      
+
       // Diamond pattern - b is visited twice but no cycle
       expect(graph.detectCycle(source)).toBe(false);
     });
@@ -273,19 +277,19 @@ describe('DependencyGraph', () => {
       const a = createComputedNode('a');
       const b = createComputedNode('b');
       const c = createComputedNode('c');
-      
+
       graph.register(source);
       graph.register(a);
       graph.register(b);
       graph.register(c);
-      
+
       graph.track(source, a);
       graph.track(source, b);
       graph.track(a, c);
       graph.track(b, c);
-      
+
       graph.markDirty(source);
-      
+
       expect(a.dirty).toBe(true);
       expect(b.dirty).toBe(true);
       expect(c.dirty).toBe(true);

@@ -14,9 +14,10 @@ import type { Signal, Computed, PulsePlugin } from '../../types';
  * Keeps a Vue ref in sync with a Pulse source. The subscription is removed when
  * the calling component unmounts; outside a component call the returned `stop`.
  */
-function bindToRef<T>(
-  source: { get(): T; subscribe(listener: (value: T) => void): () => void }
-): { ref: Ref<T>; stop: () => void } {
+function bindToRef<T>(source: { get(): T; subscribe(listener: (value: T) => void): () => void }): {
+  ref: Ref<T>;
+  stop: () => void;
+} {
   const vueRef = shallowRef(source.get()) as Ref<T>;
   const stop = source.subscribe((value) => {
     vueRef.value = value;
@@ -55,9 +56,7 @@ export function toVueRef<T>(sig: Signal<T>): Ref<T> {
 /**
  * Composable returning a reactive view of a signal plus its setters.
  */
-export function useSignal<T>(
-  sig: Signal<T>
-): {
+export function useSignal<T>(sig: Signal<T>): {
   value: T;
   set: (value: T) => void;
   update: (fn: (current: T) => T) => void;

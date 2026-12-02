@@ -62,13 +62,7 @@ export {
 export { signal, computed, effect, untracked, SignalPlugin } from './plugins/core/signal-plugin';
 
 // Streams (from stream-plugin)
-export {
-  stream,
-  pipe,
-  merge,
-  combineLatest,
-  StreamPlugin,
-} from './plugins/core/stream-plugin';
+export { stream, pipe, merge, combineLatest, StreamPlugin } from './plugins/core/stream-plugin';
 
 // Batch (from batch-plugin)
 export { batch, BatchPlugin } from './plugins/core/batch-plugin';

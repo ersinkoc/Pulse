@@ -70,11 +70,7 @@ export class PulseError extends Error {
    * @param message - Custom message (optional, defaults to standard message)
    * @param details - Additional error details
    */
-  constructor(
-    code: PulseErrorCode,
-    message?: string,
-    details?: Record<string, unknown>
-  ) {
+  constructor(code: PulseErrorCode, message?: string, details?: Record<string, unknown>) {
     super(message ?? ERROR_MESSAGES[code]);
     this.name = 'PulseError';
     this.code = code;

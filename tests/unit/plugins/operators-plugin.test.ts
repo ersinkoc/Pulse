@@ -54,7 +54,10 @@ describe('operators', () => {
   describe('map', () => {
     it('should transform values', () => {
       const s = stream<number>();
-      const result = pipe(s, map((x: number) => x * 2));
+      const result = pipe(
+        s,
+        map((x: number) => x * 2)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -86,7 +89,10 @@ describe('operators', () => {
   describe('scan', () => {
     it('should accumulate values', () => {
       const s = stream<number>();
-      const result = pipe(s, scan((acc: number, val: number) => acc + val, 0));
+      const result = pipe(
+        s,
+        scan((acc: number, val: number) => acc + val, 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -105,7 +111,10 @@ describe('operators', () => {
   describe('reduce', () => {
     it('should emit final accumulation on complete', () => {
       const s = stream<number>();
-      const result = pipe(s, reduce((acc: number, val: number) => acc + val, 0));
+      const result = pipe(
+        s,
+        reduce((acc: number, val: number) => acc + val, 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -143,7 +152,10 @@ describe('operators', () => {
   describe('filter', () => {
     it('should filter values', () => {
       const s = stream<number>();
-      const result = pipe(s, filter((x: number) => x > 2));
+      const result = pipe(
+        s,
+        filter((x: number) => x > 2)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -197,7 +209,10 @@ describe('operators', () => {
   describe('takeWhile', () => {
     it('should take while predicate is true', () => {
       const s = stream<number>();
-      const result = pipe(s, takeWhile((x: number) => x < 3));
+      const result = pipe(
+        s,
+        takeWhile((x: number) => x < 3)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -216,7 +231,10 @@ describe('operators', () => {
   describe('skipWhile', () => {
     it('should skip while predicate is true', () => {
       const s = stream<number>();
-      const result = pipe(s, skipWhile((x: number) => x < 3));
+      const result = pipe(
+        s,
+        skipWhile((x: number) => x < 3)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -387,14 +405,17 @@ describe('operators', () => {
   describe('concatMap', () => {
     it('should concatenate inner streams', () => {
       const s = stream<number>();
-      const result = pipe(s, concatMap((x: number) => {
-        const inner = stream<number>();
-        setTimeout(() => {
-          inner.next(x);
-          inner.complete();
-        }, 10);
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        concatMap((x: number) => {
+          const inner = stream<number>();
+          setTimeout(() => {
+            inner.next(x);
+            inner.complete();
+          }, 10);
+          return inner;
+        })
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -411,15 +432,18 @@ describe('operators', () => {
 
     it('should handle factory error', () => {
       const s = stream<number>();
-      const result = pipe(s, concatMap((x: number) => {
-        if (x > 5) {
-          throw new Error('too high');
-        }
-        const inner = stream<number>();
-        inner.next(x);
-        inner.complete();
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        concatMap((x: number) => {
+          if (x > 5) {
+            throw new Error('too high');
+          }
+          const inner = stream<number>();
+          inner.next(x);
+          inner.complete();
+          return inner;
+        })
+      );
 
       const errorFn = vi.fn();
       result.subscribe({
@@ -435,12 +459,15 @@ describe('operators', () => {
 
     it('should complete when outer completes and queue is empty', () => {
       const s = stream<number>();
-      const result = pipe(s, concatMap((x: number) => {
-        const inner = stream<number>();
-        inner.next(x);
-        inner.complete();
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        concatMap((x: number) => {
+          const inner = stream<number>();
+          inner.next(x);
+          inner.complete();
+          return inner;
+        })
+      );
 
       const completeFn = vi.fn();
       result.subscribe({
@@ -516,7 +543,7 @@ describe('operators', () => {
 
       const fn = vi.fn();
       const errorHandler = vi.fn();
-      
+
       result.subscribe({
         next: fn,
         error: errorHandler,
@@ -606,9 +633,12 @@ describe('operators', () => {
     it('should handle tap error', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
-      const result = pipe(s, tap(() => {
-        throw new Error('tap error');
-      }));
+      const result = pipe(
+        s,
+        tap(() => {
+          throw new Error('tap error');
+        })
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -651,9 +681,12 @@ describe('operators', () => {
     it('should handle finalize error on complete', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
-      const result = pipe(s, finalize(() => {
-        throw new Error('finalize error');
-      }));
+      const result = pipe(
+        s,
+        finalize(() => {
+          throw new Error('finalize error');
+        })
+      );
 
       result.subscribe(() => {});
       s.complete();
@@ -665,9 +698,12 @@ describe('operators', () => {
     it('should handle finalize error on error', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
-      const result = pipe(s, finalize(() => {
-        throw new Error('finalize error');
-      }));
+      const result = pipe(
+        s,
+        finalize(() => {
+          throw new Error('finalize error');
+        })
+      );
 
       result.subscribe({
         error: () => {},
@@ -699,7 +735,10 @@ describe('operators', () => {
   describe('find', () => {
     it('should find matching value', () => {
       const s = stream<number>();
-      const result = pipe(s, find((x: number) => x > 2));
+      const result = pipe(
+        s,
+        find((x: number) => x > 2)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -713,7 +752,10 @@ describe('operators', () => {
 
     it('should return undefined if not found', () => {
       const s = stream<number>();
-      const result = pipe(s, find((x: number) => x > 10));
+      const result = pipe(
+        s,
+        find((x: number) => x > 10)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -755,7 +797,10 @@ describe('operators', () => {
   describe('reduce', () => {
     it('should emit final accumulation on complete', () => {
       const s = stream<number>();
-      const result = pipe(s, reduce((acc: number, val: number) => acc + val, 0));
+      const result = pipe(
+        s,
+        reduce((acc: number, val: number) => acc + val, 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -881,7 +926,10 @@ describe('operators', () => {
   describe('every', () => {
     it('should return true if all pass predicate', () => {
       const s = stream<number>();
-      const result = pipe(s, every((x: number) => x > 0));
+      const result = pipe(
+        s,
+        every((x: number) => x > 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -895,7 +943,10 @@ describe('operators', () => {
 
     it('should return false if any fails predicate', () => {
       const s = stream<number>();
-      const result = pipe(s, every((x: number) => x > 0));
+      const result = pipe(
+        s,
+        every((x: number) => x > 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -911,7 +962,10 @@ describe('operators', () => {
   describe('some', () => {
     it('should return true if any passes predicate', () => {
       const s = stream<number>();
-      const result = pipe(s, some((x: number) => x > 5));
+      const result = pipe(
+        s,
+        some((x: number) => x > 5)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -925,7 +979,10 @@ describe('operators', () => {
 
     it('should return false if none passes predicate', () => {
       const s = stream<number>();
-      const result = pipe(s, some((x: number) => x > 10));
+      const result = pipe(
+        s,
+        some((x: number) => x > 10)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -941,14 +998,17 @@ describe('operators', () => {
   describe('exhaustMap', () => {
     it('should ignore new values while inner is active', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((x: number) => {
-        const inner = stream<number>();
-        setTimeout(() => {
-          inner.next(x * 2);
-          inner.complete();
-        }, 50);
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        exhaustMap((x: number) => {
+          const inner = stream<number>();
+          setTimeout(() => {
+            inner.next(x * 2);
+            inner.complete();
+          }, 50);
+          return inner;
+        })
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -963,12 +1023,15 @@ describe('operators', () => {
 
     it('should complete when outer completes and inner is done', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((x: number) => {
-        const inner = stream<number>();
-        inner.next(x);
-        inner.complete();
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        exhaustMap((x: number) => {
+          const inner = stream<number>();
+          inner.next(x);
+          inner.complete();
+          return inner;
+        })
+      );
 
       const completeFn = vi.fn();
       result.subscribe({
@@ -983,13 +1046,16 @@ describe('operators', () => {
 
     it('should handle inner stream error', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((_x: number) => {
-        const inner = stream<number>();
-        setTimeout(() => {
-          inner.error(new Error('inner error'));
-        }, 10);
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        exhaustMap((_x: number) => {
+          const inner = stream<number>();
+          setTimeout(() => {
+            inner.error(new Error('inner error'));
+          }, 10);
+          return inner;
+        })
+      );
 
       const errorFn = vi.fn();
       result.subscribe({
@@ -1004,9 +1070,12 @@ describe('operators', () => {
 
     it('should handle factory error', () => {
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((_x: number) => {
-        throw new Error('factory error');
-      }));
+      const result = pipe(
+        s,
+        exhaustMap((_x: number) => {
+          throw new Error('factory error');
+        })
+      );
 
       const errorFn = vi.fn();
       result.subscribe({
@@ -1020,16 +1089,19 @@ describe('operators', () => {
 
     it('should complete when outer completes while inner is active', () => {
       vi.useFakeTimers();
-      
+
       const s = stream<number>();
-      const result = pipe(s, exhaustMap((x: number) => {
-        const inner = stream<number>();
-        setTimeout(() => {
-          inner.next(x * 2);
-          inner.complete();
-        }, 50);
-        return inner;
-      }));
+      const result = pipe(
+        s,
+        exhaustMap((x: number) => {
+          const inner = stream<number>();
+          setTimeout(() => {
+            inner.next(x * 2);
+            inner.complete();
+          }, 50);
+          return inner;
+        })
+      );
 
       const completeFn = vi.fn();
       const nextFn = vi.fn();
@@ -1040,14 +1112,14 @@ describe('operators', () => {
 
       s.next(1);
       s.complete();
-      
+
       expect(completeFn).not.toHaveBeenCalled();
-      
+
       vi.advanceTimersByTime(50);
-      
+
       expect(nextFn).toHaveBeenCalledWith(2);
       expect(completeFn).toHaveBeenCalled();
-      
+
       vi.useRealTimers();
     });
   });
@@ -1092,10 +1164,13 @@ describe('operators', () => {
   describe('scan error handling', () => {
     it('should handle error in scan', () => {
       const s = stream<number>();
-      const result = pipe(s, scan((acc: number, val: number) => {
-        if (val < 0) throw new Error('negative');
-        return acc + val;
-      }, 0));
+      const result = pipe(
+        s,
+        scan((acc: number, val: number) => {
+          if (val < 0) throw new Error('negative');
+          return acc + val;
+        }, 0)
+      );
 
       const errorFn = vi.fn();
       result.subscribe({ error: errorFn });
@@ -1108,7 +1183,10 @@ describe('operators', () => {
 
     it('should emit seed on error', () => {
       const s = stream<number>();
-      const result = pipe(s, scan((acc: number, val: number) => acc + val, 0));
+      const result = pipe(
+        s,
+        scan((acc: number, val: number) => acc + val, 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -1120,7 +1198,10 @@ describe('operators', () => {
 
     it('should emit seed on complete', () => {
       const s = stream<number>();
-      const result = pipe(s, scan((acc: number, val: number) => acc + val, 0));
+      const result = pipe(
+        s,
+        scan((acc: number, val: number) => acc + val, 0)
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -1135,18 +1216,21 @@ describe('operators', () => {
     it('should retry based on notifier', () => {
       const s = stream<number>();
       let attempts = 0;
-      const result = pipe(s, retryWhen((errors) => {
-        const retry$ = stream<void>();
-        errors.subscribe({
-          next: () => {
-            attempts++;
-            if (attempts < 2) {
-              retry$.next();
-            }
-          },
-        });
-        return retry$;
-      }));
+      const result = pipe(
+        s,
+        retryWhen((errors) => {
+          const retry$ = stream<void>();
+          errors.subscribe({
+            next: () => {
+              attempts++;
+              if (attempts < 2) {
+                retry$.next();
+              }
+            },
+          });
+          return retry$;
+        })
+      );
 
       const fn = vi.fn();
       result.subscribe(fn);
@@ -1159,9 +1243,12 @@ describe('operators', () => {
 
     it('should complete when source completes', () => {
       const s = stream<number>();
-      const result = pipe(s, retryWhen((_errors) => {
-        return stream<void>();
-      }));
+      const result = pipe(
+        s,
+        retryWhen((_errors) => {
+          return stream<void>();
+        })
+      );
 
       const completeFn = vi.fn();
       result.subscribe({

@@ -102,7 +102,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "test:package": "node scripts/check-package.mjs",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "format:check": "prettier --check ."
   },
   "keywords": [
     "signals",

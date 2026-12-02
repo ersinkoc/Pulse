@@ -94,10 +94,7 @@ const defaultEquals = (a: unknown, b: unknown): boolean => a === b;
  * history.canRedo();  // true
  * ```
  */
-export function withHistory<T>(
-  sig: Signal<T>,
-  options: HistoryOptions = {}
-): HistoryController<T> {
+export function withHistory<T>(sig: Signal<T>, options: HistoryOptions = {}): HistoryController<T> {
   const { maxSize = 50, equals = defaultEquals } = options;
 
   const history: T[] = [sig.peek()];

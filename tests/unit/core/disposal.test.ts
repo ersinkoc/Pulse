@@ -40,8 +40,14 @@ describe('DisposalManager', () => {
   it('disposes children before their parent', () => {
     const order: string[] = [];
     const parent = manager.register(resource(() => order.push('parent')));
-    const child = manager.register(resource(() => order.push('child')), parent);
-    manager.register(resource(() => order.push('grandchild')), child);
+    const child = manager.register(
+      resource(() => order.push('child')),
+      parent
+    );
+    manager.register(
+      resource(() => order.push('grandchild')),
+      child
+    );
     expect(manager.getChildren(parent)).toEqual([child]);
     manager.dispose(parent);
     expect(order).toEqual(['grandchild', 'child', 'parent']);

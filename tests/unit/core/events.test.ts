@@ -8,8 +8,18 @@ import {
   onSignalChange,
   resetDevToolsState,
 } from '../../../src/plugins/core/devtools-plugin';
-import { addEventSink, hasEventListeners, emitEvent, resetEventSinks } from '../../../src/core/events';
-import type { NodeLifecycleEvent, PulseKernel, SignalChangeInfo, StreamLifecycleEvent } from '../../../src/types';
+import {
+  addEventSink,
+  hasEventListeners,
+  emitEvent,
+  resetEventSinks,
+} from '../../../src/core/events';
+import type {
+  NodeLifecycleEvent,
+  PulseKernel,
+  SignalChangeInfo,
+  StreamLifecycleEvent,
+} from '../../../src/types';
 
 describe('lifecycle events', () => {
   let kernel: PulseKernel;
@@ -69,7 +79,9 @@ describe('lifecycle events', () => {
     st.complete();
 
     expect(changes.map((c) => [c.oldValue, c.newValue])).toEqual([['a', 'b']]);
-    expect(streams.map(([kind, e]) => [kind, e.id === (st as unknown as { id: symbol }).id])).toEqual([
+    expect(
+      streams.map(([kind, e]) => [kind, e.id === (st as unknown as { id: symbol }).id])
+    ).toEqual([
       ['create', true],
       ['complete', true],
     ]);
@@ -154,6 +166,10 @@ describe('lifecycle events', () => {
     expect(seen).toHaveLength(1);
     kernel.emit('signal:change', { name: 'manual', oldValue: 0, newValue: 1, timestamp: 0 });
     kernel.emit('signal:change', undefined);
-    expect(seen.map((i) => i?.name)).toEqual([expect.stringMatching(/^pulse-\d+$/), 'manual', undefined]);
+    expect(seen.map((i) => i?.name)).toEqual([
+      expect.stringMatching(/^pulse-\d+$/),
+      'manual',
+      undefined,
+    ]);
   });
 });

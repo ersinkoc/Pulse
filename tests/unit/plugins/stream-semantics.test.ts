@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { signal, computed, resetSignalState, setStreamImpl } from '../../../src/plugins/core/signal-plugin';
+import {
+  signal,
+  computed,
+  resetSignalState,
+  setStreamImpl,
+} from '../../../src/plugins/core/signal-plugin';
 import { stream, pipe, StreamImpl } from '../../../src/plugins/core/stream-plugin';
 import { resetDependencyGraph } from '../../../src/core/dependency-graph';
 import { resetScheduler } from '../../../src/core/scheduler';
@@ -105,7 +110,10 @@ describe('retry()', () => {
     );
     const values: number[] = [];
     const errors: string[] = [];
-    pipe<number, number>(flaky, retry(1)).subscribe({ next: (v) => values.push(v), error: (e) => errors.push(e.message) });
+    pipe<number, number>(flaky, retry(1)).subscribe({
+      next: (v) => values.push(v),
+      error: (e) => errors.push(e.message),
+    });
     source.next(1);
     vi.runOnlyPendingTimers();
     source.next(2);

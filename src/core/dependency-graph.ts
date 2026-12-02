@@ -224,11 +224,7 @@ export class DependencyGraph {
     return false;
   }
 
-  private detectCycleDFS(
-    nodeId: symbol,
-    visited: Set<symbol>,
-    path: Set<symbol>
-  ): boolean {
+  private detectCycleDFS(nodeId: symbol, visited: Set<symbol>, path: Set<symbol>): boolean {
     if (path.has(nodeId)) {
       return true;
     }

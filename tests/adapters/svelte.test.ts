@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { signal } from '../../src/index';
-import { toSvelteStore, toReadableStore, fromSvelteStore, SveltePlugin } from '../../src/plugins/optional/svelte-plugin';
+import {
+  toSvelteStore,
+  toReadableStore,
+  fromSvelteStore,
+  SveltePlugin,
+} from '../../src/plugins/optional/svelte-plugin';
 
 describe('Svelte adapter', () => {
   it('exposes a signal through the store contract', () => {
@@ -20,7 +25,9 @@ describe('Svelte adapter', () => {
 
   it('provides read-only stores', () => {
     const readable = toReadableStore(signal('a'));
-    expect('set' in readable && typeof (readable as { set?: unknown }).set === 'function').toBe(false);
+    expect('set' in readable && typeof (readable as { set?: unknown }).set === 'function').toBe(
+      false
+    );
   });
 
   it('turns a Svelte store into a signal', () => {

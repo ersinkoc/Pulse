@@ -25,11 +25,15 @@ export function setSignalFactory(factory: SignalFactory): void {
 let streamIdCounter = 0;
 
 function emitStreamEvent(event: 'stream:create' | 'stream:complete', id: symbol): void {
-  emitEvent(StreamPlugin, event, (): StreamLifecycleEvent => ({
-    id,
-    name: id.description ?? 'stream',
-    timestamp: Date.now(),
-  }));
+  emitEvent(
+    StreamPlugin,
+    event,
+    (): StreamLifecycleEvent => ({
+      id,
+      name: id.description ?? 'stream',
+      timestamp: Date.now(),
+    })
+  );
 }
 
 function generateStreamId(): symbol {
@@ -215,7 +219,13 @@ class StreamImpl<T> implements Stream<T> {
   }
 
   private activate(): void {
-    if (!this.producer || this.active || this._completed || this._disposed || this.observers.size === 0) {
+    if (
+      !this.producer ||
+      this.active ||
+      this._completed ||
+      this._disposed ||
+      this.observers.size === 0
+    ) {
       return;
     }
     this.active = true;
@@ -248,7 +258,10 @@ class StreamImpl<T> implements Stream<T> {
 
   toSignal(initialValue: T): Signal<T> {
     if (!_signalFactory) {
-      throw new PulseError('SIGNAL_NOT_INITIALIZED', 'Signal implementation not set. Import signal-plugin first.');
+      throw new PulseError(
+        'SIGNAL_NOT_INITIALIZED',
+        'Signal implementation not set. Import signal-plugin first.'
+      );
     }
     const sig = _signalFactory(initialValue);
 
@@ -342,10 +355,7 @@ export function derivedStream<T>(producer: StreamProducer<T>): Stream<T> {
 // Typed overloads (as in RxJS): each operator's input is the previous output,
 // so operator callbacks and the result are typed without annotations.
 export function pipe<T>(source: Stream<T>): Stream<T>;
-export function pipe<T, A>(
-  source: Stream<T>,
-  op1: Operator<T, A>
-): Stream<A>;
+export function pipe<T, A>(source: Stream<T>, op1: Operator<T, A>): Stream<A>;
 export function pipe<T, A, B>(
   source: Stream<T>,
   op1: Operator<T, A>,

@@ -4,7 +4,13 @@ const { fromSvelteStore } = require('@oxog/pulse/svelte');
 const { useSignal } = require('@oxog/pulse/react');
 
 let push;
-const store = { subscribe(run) { run(1); push = run; return () => {}; } };
+const store = {
+  subscribe(run) {
+    run(1);
+    push = run;
+    return () => {};
+  },
+};
 const scaled = computed(() => fromSvelteStore(store, 0).get() * 10);
 assert.equal(scaled.get(), 10);
 push(3);

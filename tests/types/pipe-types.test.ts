@@ -89,7 +89,10 @@ describe('pipe() types', () => {
   it('does not invent a type for a chain whose operators do not fit', () => {
     // map expects strings but receives numbers: the typed overloads do not
     // apply, and without explicit types the result is Stream<unknown>.
-    const out = pipe(stream<number>(), map((s: string) => s.length));
+    const out = pipe(
+      stream<number>(),
+      map((s: string) => s.length)
+    );
     expectTypeOf(out).toEqualTypeOf<Stream<unknown>>();
   });
 });

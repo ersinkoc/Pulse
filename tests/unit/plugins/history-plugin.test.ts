@@ -54,7 +54,9 @@ describe('history plugin', () => {
 
   it('does not record a value equal to the current entry', () => {
     const s = signal({ id: 1 }, { equals: () => false });
-    const h = withHistory(s, { equals: (a, b) => (a as { id: number }).id === (b as { id: number }).id });
+    const h = withHistory(s, {
+      equals: (a, b) => (a as { id: number }).id === (b as { id: number }).id,
+    });
     s.set({ id: 1 });
     expect(h.entries()).toHaveLength(1);
     s.set({ id: 2 });

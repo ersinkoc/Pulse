@@ -44,12 +44,16 @@ function emitLifecycle(
   type: NodeLifecycleEvent['type'],
   node: { readonly id: symbol; readonly name?: string | undefined }
 ): void {
-  emitEvent(SignalPlugin, event, (): NodeLifecycleEvent => ({
-    type,
-    id: node.id,
-    name: node.name ?? node.id.description ?? type,
-    timestamp: Date.now(),
-  }));
+  emitEvent(
+    SignalPlugin,
+    event,
+    (): NodeLifecycleEvent => ({
+      type,
+      id: node.id,
+      name: node.name ?? node.id.description ?? type,
+      timestamp: Date.now(),
+    })
+  );
 }
 
 /**
@@ -58,11 +62,18 @@ function emitLifecycle(
  * The source is subscribed only while the stream has subscribers.
  */
 function toValueStream<T>(
-  source: { subscribe(listener: (value: T) => void): () => void; peek(): T; readonly disposed: boolean },
+  source: {
+    subscribe(listener: (value: T) => void): () => void;
+    peek(): T;
+    readonly disposed: boolean;
+  },
   emitsOnSubscribe: boolean
 ): Stream<T> {
   if (!_streamImpl) {
-    throw new PulseError('STREAM_NOT_INITIALIZED', 'Stream implementation not set. Import stream-plugin first.');
+    throw new PulseError(
+      'STREAM_NOT_INITIALIZED',
+      'Stream implementation not set. Import stream-plugin first.'
+    );
   }
   const output = new _streamImpl<T>();
   output.setCurrentValue(() => (source.disposed ? null : { value: source.peek() }));

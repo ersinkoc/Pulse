@@ -120,7 +120,12 @@ describe('operator error and completion propagation', () => {
 
   it('catchError forwards a source completion', () => {
     const source = stream<number>();
-    const out = observe(pipe(source, catchError(() => stream<number>())));
+    const out = observe(
+      pipe(
+        source,
+        catchError(() => stream<number>())
+      )
+    );
     source.complete();
     expect(out.complete).toHaveBeenCalledTimes(1);
   });
@@ -280,7 +285,12 @@ describe('operator error and completion propagation', () => {
     it('switchMap forwards inner errors and errors thrown by the projection', () => {
       const source = stream<number>();
       const inner = stream<number>();
-      const out = observe(pipe(source, switchMap(() => inner)));
+      const out = observe(
+        pipe(
+          source,
+          switchMap(() => inner)
+        )
+      );
       source.next(1);
       inner.error(boom);
       expect(out.error).toHaveBeenCalledWith(boom);
@@ -294,7 +304,12 @@ describe('operator error and completion propagation', () => {
     it('switchMap completes only after the outer and the active inner complete', () => {
       const source = stream<number>();
       const inner = stream<number>();
-      const out = observe(pipe(source, switchMap(() => inner)));
+      const out = observe(
+        pipe(
+          source,
+          switchMap(() => inner)
+        )
+      );
       source.next(1);
       source.complete();
       expect(out.complete).not.toHaveBeenCalled();
@@ -305,7 +320,12 @@ describe('operator error and completion propagation', () => {
     it('switchMap stays open when an inner completes before the outer', () => {
       const source = stream<number>();
       const inner = stream<number>();
-      const out = observe(pipe(source, switchMap(() => inner)));
+      const out = observe(
+        pipe(
+          source,
+          switchMap(() => inner)
+        )
+      );
       source.next(1);
       inner.complete();
       expect(out.complete).not.toHaveBeenCalled();
@@ -316,7 +336,12 @@ describe('operator error and completion propagation', () => {
     it('mergeMap forwards inner errors and errors thrown by the projection', () => {
       const source = stream<number>();
       const inner = stream<number>();
-      const out = observe(pipe(source, mergeMap(() => inner)));
+      const out = observe(
+        pipe(
+          source,
+          mergeMap(() => inner)
+        )
+      );
       source.next(1);
       inner.error(boom);
       expect(out.error).toHaveBeenCalledWith(boom);
@@ -330,7 +355,12 @@ describe('operator error and completion propagation', () => {
     it('mergeMap completes after the outer and every inner complete', () => {
       const source = stream<number>();
       const inners = [stream<number>(), stream<number>()];
-      const out = observe(pipe(source, mergeMap((i: number) => inners[i]!)));
+      const out = observe(
+        pipe(
+          source,
+          mergeMap((i: number) => inners[i]!)
+        )
+      );
       source.next(0);
       source.next(1);
       inners[0]!.complete();
@@ -343,7 +373,12 @@ describe('operator error and completion propagation', () => {
     it('concatMap forwards inner errors', () => {
       const source = stream<number>();
       const inner = stream<number>();
-      const out = observe(pipe(source, concatMap(() => inner)));
+      const out = observe(
+        pipe(
+          source,
+          concatMap(() => inner)
+        )
+      );
       source.next(1);
       inner.error(boom);
       expect(out.error).toHaveBeenCalledWith(boom);
@@ -352,7 +387,12 @@ describe('operator error and completion propagation', () => {
     it('concatMap completes once the queue drains after the outer completes', () => {
       const source = stream<number>();
       const inners = [stream<number>(), stream<number>()];
-      const out = observe(pipe(source, concatMap((i: number) => inners[i]!)));
+      const out = observe(
+        pipe(
+          source,
+          concatMap((i: number) => inners[i]!)
+        )
+      );
       source.next(0);
       source.next(1);
       source.complete();
@@ -368,7 +408,12 @@ describe('operator error and completion propagation', () => {
     it('forwards the fallback values, error and completion', () => {
       const source = stream<number>();
       const fallback = stream<number>();
-      const out = observe(pipe(source, catchError(() => fallback)));
+      const out = observe(
+        pipe(
+          source,
+          catchError(() => fallback)
+        )
+      );
       source.error(boom);
       fallback.next(7);
       fallback.complete();
@@ -377,7 +422,12 @@ describe('operator error and completion propagation', () => {
 
       const source2 = stream<number>();
       const fallback2 = stream<number>();
-      const out2 = observe(pipe(source2, catchError(() => fallback2)));
+      const out2 = observe(
+        pipe(
+          source2,
+          catchError(() => fallback2)
+        )
+      );
       source2.error(new Error('first'));
       fallback2.error(boom);
       expect(out2.error).toHaveBeenCalledWith(boom);
@@ -388,7 +438,12 @@ describe('operator error and completion propagation', () => {
     it('forwards notifier errors', () => {
       const source = stream<number>();
       const notifier = stream<unknown>();
-      const out = observe(pipe(source, retryWhen(() => notifier)));
+      const out = observe(
+        pipe(
+          source,
+          retryWhen(() => notifier)
+        )
+      );
       notifier.error(boom);
       expect(out.error).toHaveBeenCalledWith(boom);
     });
@@ -397,7 +452,12 @@ describe('operator error and completion propagation', () => {
       const source = stream<number>();
       const notifier = stream<unknown>();
       const subscribe = vi.spyOn(source, 'subscribe');
-      const out = observe(pipe(source, retryWhen(() => notifier)));
+      const out = observe(
+        pipe(
+          source,
+          retryWhen(() => notifier)
+        )
+      );
       source.complete();
       expect(out.complete).toHaveBeenCalledTimes(1);
       const subscriptions = subscribe.mock.calls.length;
@@ -408,7 +468,12 @@ describe('operator error and completion propagation', () => {
 
   it('finalize forwards values', () => {
     const source = stream<number>();
-    const out = observe(pipe(source, finalize(() => undefined)));
+    const out = observe(
+      pipe(
+        source,
+        finalize(() => undefined)
+      )
+    );
     source.next(5);
     expect(out.next).toHaveBeenCalledWith(5);
   });

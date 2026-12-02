@@ -3,13 +3,7 @@
  * @module @oxog/pulse/utils
  */
 
-export {
-  strictEqual,
-  shallowEqual,
-  deepEqual,
-  referenceEqual,
-  keyEqual,
-} from './equality';
+export { strictEqual, shallowEqual, deepEqual, referenceEqual, keyEqual } from './equality';
 
 export { Queue, PriorityQueue, BoundedQueue } from './queue';
 

@@ -136,10 +136,10 @@ describe('stream-plugin', () => {
 
     it('should handle double dispose', () => {
       const s = stream<number>();
-      
+
       s.dispose();
       s.dispose();
-      
+
       expect(s.disposed).toBe(true);
     });
   });
@@ -147,17 +147,14 @@ describe('stream-plugin', () => {
   describe('pipe', () => {
     it('should apply operators to stream', () => {
       const s = stream<number>();
-      const doubled = pipe(
-        s,
-        (source) => {
-          const out = stream<number>();
-          source.subscribe({
-            next: (v) => out.next(v * 2),
-            complete: () => out.complete(),
-          });
-          return out;
-        }
-      );
+      const doubled = pipe(s, (source) => {
+        const out = stream<number>();
+        source.subscribe({
+          next: (v) => out.next(v * 2),
+          complete: () => out.complete(),
+        });
+        return out;
+      });
 
       const fn = vi.fn();
       doubled.subscribe(fn);
@@ -397,7 +394,7 @@ describe('stream-plugin', () => {
     it('should handle observer complete errors during replay', () => {
       const s = stream<number>();
       s.complete();
-      
+
       // Subscribe after complete - should handle error silently
       s.subscribe({
         complete: () => {
@@ -446,27 +443,27 @@ describe('stream-plugin', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>({ bufferSize: 1 });
       s.next(1);
-      
+
       s.subscribe({
         next: () => {
           throw new Error('buffer error');
         },
       });
-      
+
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
     it('should handle error callback that throws in handleError', () => {
       const s = stream<number>();
-      
+
       // Observer with error callback that throws
       s.subscribe({
         error: () => {
           throw new Error('error callback throws');
         },
       });
-      
+
       // Should not throw, error is caught
       expect(() => s.error(new Error('stream error'))).not.toThrow();
     });
@@ -484,10 +481,10 @@ describe('stream-plugin', () => {
       s.next(1);
       s.next(2);
       s.next(3);
-      
+
       const fn = vi.fn();
       s.subscribe(fn);
-      
+
       expect(fn).toHaveBeenCalledTimes(3);
     });
 
@@ -495,17 +492,17 @@ describe('stream-plugin', () => {
       const s = stream<number>();
       const err = new Error('test');
       s.error(err);
-      
+
       const errorFn = vi.fn();
       s.subscribe({ error: errorFn });
-      
+
       expect(errorFn).toHaveBeenCalledWith(err);
     });
 
     it('should handle error callback that throws on subscribe to errored stream', () => {
       const s = stream<number>();
       s.error(new Error('stream error'));
-      
+
       expect(() => {
         s.subscribe({
           error: () => {
@@ -518,17 +515,17 @@ describe('stream-plugin', () => {
     it('should receive complete on subscribe if already completed', () => {
       const s = stream<number>();
       s.complete();
-      
+
       const completeFn = vi.fn();
       s.subscribe({ complete: completeFn });
-      
+
       expect(completeFn).toHaveBeenCalled();
     });
 
     it('should handle error in buffered value delivery', () => {
       const s = stream<number>({ bufferSize: 1 });
       s.next(1);
-      
+
       const errorObserver = {
         next: () => {
           throw new Error('buffer error');
@@ -536,14 +533,14 @@ describe('stream-plugin', () => {
         error: vi.fn(),
       };
       s.subscribe(errorObserver);
-      
+
       expect(errorObserver.error).toHaveBeenCalled();
     });
 
     it('should handle both next and error throwing in buffered replay', () => {
       const s = stream<number>({ bufferSize: 1 });
       s.next(1);
-      
+
       expect(() => {
         s.subscribe({
           next: () => {
@@ -574,15 +571,15 @@ describe('stream-plugin', () => {
       const a = stream<number>();
       const b = stream<number>();
       const combined = combineLatest(a, b);
-      
+
       const completeFn = vi.fn();
       combined.subscribe({ complete: completeFn });
-      
+
       a.next(1);
       b.next(2);
       a.complete();
       expect(completeFn).not.toHaveBeenCalled();
-      
+
       b.complete();
       expect(completeFn).toHaveBeenCalled();
     });
@@ -591,10 +588,10 @@ describe('stream-plugin', () => {
       const a = stream<number>();
       const b = stream<number>();
       const combined = combineLatest(a, b);
-      
+
       const errorFn = vi.fn();
       combined.subscribe({ error: errorFn });
-      
+
       a.error(new Error('test'));
       expect(errorFn).toHaveBeenCalled();
     });
@@ -605,9 +602,9 @@ describe('stream-plugin', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const s = stream<number>();
       const _sig = s.toSignal(0);
-      
+
       s.error(new Error('stream error'));
-      
+
       expect(consoleSpy).toHaveBeenCalledWith('Stream error in toSignal:', expect.any(Error));
       consoleSpy.mockRestore();
     });
@@ -615,9 +612,9 @@ describe('stream-plugin', () => {
     it('should unsubscribe on signal dispose', () => {
       const s = stream<number>();
       const sig = s.toSignal(0);
-      
+
       sig.dispose();
-      
+
       s.next(5);
       expect(sig.disposed).toBe(true);
     });
@@ -626,10 +623,10 @@ describe('stream-plugin', () => {
   describe('toSignal without factory', () => {
     it('should throw when toSignal is called without signal factory', () => {
       setSignalFactory(null as any);
-      
+
       const s = stream<number>();
       expect(() => s.toSignal(0)).toThrow(PulseError);
-      
+
       setSignalFactory(signal);
     });
   });

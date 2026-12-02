@@ -69,9 +69,12 @@ describe('signal-plugin', () => {
     });
 
     it('should use custom equality function', () => {
-      const count = signal({ x: 1 }, {
-        equals: (a: { x: number }, b: { x: number }) => a.x === b.x,
-      });
+      const count = signal(
+        { x: 1 },
+        {
+          equals: (a: { x: number }, b: { x: number }) => a.x === b.x,
+        }
+      );
 
       const fn = vi.fn();
       count.subscribe(fn);
@@ -176,19 +179,19 @@ describe('signal-plugin', () => {
     it('should throw on disposed computed', () => {
       const count = signal(5);
       const doubled = computed(() => count.get() * 2);
-      
+
       doubled.dispose();
-      
+
       expect(() => doubled.get()).toThrow();
     });
 
     it('should handle double dispose of computed', () => {
       const count = signal(5);
       const doubled = computed(() => count.get() * 2);
-      
+
       doubled.dispose();
       doubled.dispose();
-      
+
       expect(doubled.disposed).toBe(true);
     });
 
@@ -267,10 +270,10 @@ describe('signal-plugin', () => {
     it('should support toStream on signal', () => {
       const count = signal(1);
       const s = count.toStream();
-      
+
       const fn = vi.fn();
       s.subscribe(fn);
-      
+
       // toStream emits on changes after subscription
       count.set(5);
       expect(fn).toHaveBeenCalledWith(5);
@@ -279,18 +282,18 @@ describe('signal-plugin', () => {
     it('should unsubscribe from signal when stream is disposed', () => {
       const count = signal(1);
       const s = count.toStream();
-      
+
       const fn = vi.fn();
       s.subscribe(fn);
-      
+
       count.set(2);
       // the current value on subscribe, then the change
       expect(fn.mock.calls).toEqual([[1], [2]]);
-      
+
       s.dispose();
-      
+
       count.set(5);
-      
+
       expect(fn).toHaveBeenCalledTimes(2);
     });
 
@@ -298,14 +301,14 @@ describe('signal-plugin', () => {
       const count = signal(1);
       const doubled = computed(() => count.get() * 2);
       const s = doubled.toStream();
-      
+
       const fn = vi.fn();
       s.subscribe(fn);
-      
+
       // Changes to the signal should propagate through computed to stream
       count.set(5);
       expect(fn).toHaveBeenCalledWith(10);
-      
+
       count.set(10);
       expect(fn).toHaveBeenCalledWith(20);
     });
@@ -478,7 +481,7 @@ describe('signal-plugin', () => {
       });
 
       eff.dispose();
-      
+
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -493,9 +496,9 @@ describe('signal-plugin', () => {
       });
 
       eff.dispose();
-      
+
       count.set(5);
-      
+
       expect(fn).toHaveBeenCalledTimes(1);
     });
 
@@ -537,10 +540,10 @@ describe('signal-plugin', () => {
       });
 
       const eff = effect(fn);
-      
+
       eff.dispose();
       count.set(5);
-      
+
       expect(fn).toHaveBeenCalledTimes(1);
     });
   });
@@ -626,4 +629,3 @@ describe('signal-plugin', () => {
     });
   });
 });
-
