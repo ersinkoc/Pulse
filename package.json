@@ -1,6 +1,6 @@
 {
   "name": "@oxog/pulse",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Reactive signals & streams library with TC39 compliance, unified API, and micro-kernel plugin architecture - part of @oxog ecosystem",
   "type": "module",
   "main": "./dist/index.cjs",
