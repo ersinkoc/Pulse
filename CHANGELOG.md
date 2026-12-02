@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An `effect` only tracked the signals it read on its first run. After a re-run that read different signals (`flag.get() ? a.get() : b.get()`), changes to the newly read signals were ignored and changes to signals it no longer read still re-ran it. Every run now records its own dependencies, also when the re-run is triggered inside `untracked()`.
+- A `computed` whose first value was `undefined` (for example `computed(() => user.get()?.name)` while `user` is `null`) never notified its effects and subscribers when its value changed later.
+- Effects and subscribers of a `computed` that reads another `computed` (such as `quadrupled = computed(() => doubled.get() * 2)` from the README) were not notified when the underlying signal changed; only `quadrupled.get()` saw the new value. Changes now propagate through chains of computeds, and an effect on a diamond-shaped graph runs once per change.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed

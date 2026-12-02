@@ -186,6 +186,8 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
   _value: T | undefined;
   dirty = true;
   _disposed = false;
+  private hasValue = false;
+  private computing = false;
 
   private subscribers = new Set<(value: T) => void>();
 
@@ -311,40 +313,62 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
     currentComputed = this;
     currentEffect = null;
 
+    const oldValue = this._value;
+    // The first computation has no previous value to compare with, even when
+    // the computed legitimately produced `undefined`.
+    const hadValue = this.hasValue;
+    let newValue: T;
+
+    this.computing = true;
     try {
-      const oldValue = this._value;
-      const newValue = this.fn();
+      newValue = this.fn();
 
       this._value = newValue;
       this.dirty = false;
-
-      if (oldValue !== undefined && !this.equals(oldValue, newValue)) {
-        graph.markDirty(this);
-
-        for (const subscriber of this.subscribers) {
-          try {
-            subscriber(newValue);
-          } catch (error) {
-            console.error('Computed subscriber error:', error);
-          }
-        }
-
-        const scheduler = getScheduler();
-        const dependents = graph.getDependents(this);
-        for (const depId of dependents) {
-          const nodes = graph.getNodes(new Set([depId]));
-          for (const node of nodes) {
-            if (!('dirty' in node) && 'fn' in node && 'cleanup' in node) {
-              scheduler.scheduleEffect(node);
-            }
-          }
-        }
-      }
+      this.hasValue = true;
     } catch (error) {
       throw computedError(error as Error);
     } finally {
+      this.computing = false;
       currentComputed = prevComputed;
       currentEffect = prevEffect;
+    }
+
+    // Notify outside the tracking context of this computed, so reads made by
+    // dependents are not recorded as dependencies of this computed.
+    if (hadValue && !this.equals(oldValue as T, newValue)) {
+      graph.markDirty(this);
+
+      for (const subscriber of this.subscribers) {
+        try {
+          subscriber(newValue);
+        } catch (error) {
+          console.error('Computed subscriber error:', error);
+        }
+      }
+
+      const scheduler = getScheduler();
+      const dependents = graph.getDependents(this);
+      for (const depId of dependents) {
+        const nodes = graph.getNodes(new Set([depId]));
+        for (const node of nodes) {
+          if ('dirty' in node) {
+            // A computed that depends on this one is observed only through
+            // its own dependents/subscribers: recompute it so they are notified.
+            // One that is computing right now (it is reading this computed)
+            // notifies its dependents itself when it finishes.
+            const computedImpl = node as unknown as ComputedImpl<unknown>;
+            if (
+              !computedImpl.computing &&
+              (graph.getDependents(node).size > 0 || computedImpl.hasSubscribers())
+            ) {
+              computedImpl.get();
+            }
+          } else if ('fn' in node && 'cleanup' in node) {
+            scheduler.scheduleEffect(node);
+          }
+        }
+      }
     }
   }
 
@@ -361,7 +385,9 @@ class EffectImpl implements Effect, EffectNode {
 
   constructor(effectFn: () => void | (() => void)) {
     this.id = generateId();
-    this.fn = effectFn;
+    // The scheduler re-runs an effect by calling `fn`, so `fn` itself records
+    // the dependencies of every run, not only of the first one.
+    this.fn = () => this.track(effectFn);
 
     getDependencyGraph().register(this);
 
@@ -397,21 +423,32 @@ class EffectImpl implements Effect, EffectNode {
       return;
     }
 
-    const prevEffect = currentEffect;
-    const graph = getDependencyGraph();
+    const result = this.fn();
+    if (typeof result === 'function') {
+      this.cleanup = result;
+    }
+  }
 
-    graph.clearDependencies(this);
+  /**
+   * Run the effect function, replacing the recorded dependencies with the
+   * signals it reads during this run.
+   */
+  private track(effectFn: () => void | (() => void)): void | (() => void) {
+    const prevEffect = currentEffect;
+    const prevTracking = isTracking;
+
+    getDependencyGraph().clearDependencies(this);
 
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- dependency tracking records the running effect
     currentEffect = this;
+    // A re-run triggered from inside untracked() must still track.
+    isTracking = true;
 
     try {
-      const result = this.fn();
-      if (typeof result === 'function') {
-        this.cleanup = result;
-      }
+      return effectFn();
     } finally {
       currentEffect = prevEffect;
+      isTracking = prevTracking;
     }
   }
 }
