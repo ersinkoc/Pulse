@@ -28,10 +28,6 @@ export default defineConfig({
         'src/plugins/index.ts',
         'src/plugins/core/index.ts',
         'src/plugins/optional/index.ts',
-        'src/plugins/optional/history-plugin.ts',
-        'src/plugins/optional/persist-plugin.ts',
-        'src/core/disposal.ts',
-        'src/plugins/core/devtools-plugin.ts',
         'src/utils/index.ts',
       ],
       thresholds: {

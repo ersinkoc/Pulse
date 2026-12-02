@@ -4,7 +4,7 @@
  */
 
 import type { Stream, Operator } from '../../types';
-import { stream } from '../core/stream-plugin';
+import { stream, derivedStream } from '../core/stream-plugin';
 
 // ============ Transformation Operators ============
 
@@ -22,9 +22,8 @@ import { stream } from '../core/stream-plugin';
  * ```
  */
 export function map<T, R>(fn: (value: T) => R): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
-    source.subscribe({
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
+    return source.subscribe({
       next: (value) => {
         try {
           output.next(fn(value));
@@ -35,8 +34,7 @@ export function map<T, R>(fn: (value: T) => R): Operator<T, R> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-    return output;
-  };
+  });
 }
 
 /**
@@ -66,8 +64,7 @@ export function mapTo<T, R>(value: R): Operator<T, R> {
  * ```
  */
 export function scan<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     let acc = seed;
     let hasEmittedSeed = false;
 
@@ -78,7 +75,7 @@ export function scan<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, R>
       }
     };
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         emitSeed();
         try {
@@ -97,9 +94,7 @@ export function scan<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, R>
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -112,11 +107,10 @@ export function scan<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, R>
  * @returns Operator
  */
 export function reduce<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     let acc = seed;
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         try {
           acc = fn(acc, value);
@@ -130,9 +124,7 @@ export function reduce<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, 
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -143,11 +135,10 @@ export function reduce<T, R>(fn: (acc: R, value: T) => R, seed: R): Operator<T, 
  * @returns Operator
  */
 export function buffer<T>(count: number): Operator<T, T[]> {
-  return (source: Stream<T>): Stream<T[]> => {
-    const output = stream<T[]>();
+  return (source: Stream<T>): Stream<T[]> => derivedStream<T[]>((output) => {
     let buf: T[] = [];
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         buf.push(value);
         if (buf.length >= count) {
@@ -163,9 +154,7 @@ export function buffer<T>(count: number): Operator<T, T[]> {
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -195,10 +184,9 @@ export function pluck<T, K extends keyof T>(key: K): Operator<T, T[K]> {
  * ```
  */
 export function filter<T>(predicate: (value: T) => boolean): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         try {
           if (predicate(value)) {
@@ -211,9 +199,7 @@ export function filter<T>(predicate: (value: T) => boolean): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -224,28 +210,29 @@ export function filter<T>(predicate: (value: T) => boolean): Operator<T, T> {
  * @returns Operator
  */
 export function take<T>(count: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let taken = 0;
-    let unsubscribe: (() => void) | null = null;
 
-    unsubscribe = source.subscribe({
+    if (count <= 0) {
+      output.complete();
+      return;
+    }
+
+    // Completing the output unsubscribes from the source.
+    return source.subscribe({
       next: (value) => {
         if (taken < count) {
-          output.next(value);
           taken++;
+          output.next(value);
           if (taken >= count) {
             output.complete();
-            unsubscribe?.();
           }
         }
       },
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -256,11 +243,10 @@ export function take<T>(count: number): Operator<T, T> {
  * @returns Operator
  */
 export function skip<T>(count: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let skipped = 0;
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (skipped >= count) {
           output.next(value);
@@ -271,9 +257,7 @@ export function skip<T>(count: number): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -284,18 +268,15 @@ export function skip<T>(count: number): Operator<T, T> {
  * @returns Operator
  */
 export function takeWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
-    let unsubscribe: (() => void) | null = null;
-
-    unsubscribe = source.subscribe({
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
+    // Completing the output unsubscribes from the source.
+    return source.subscribe({
       next: (value) => {
         try {
           if (predicate(value)) {
             output.next(value);
           } else {
             output.complete();
-            unsubscribe?.();
           }
         } catch (err) {
           output.error(err as Error);
@@ -304,9 +285,7 @@ export function takeWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -317,11 +296,10 @@ export function takeWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
  * @returns Operator
  */
 export function skipWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let skipping = true;
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         try {
           if (skipping) {
@@ -339,9 +317,7 @@ export function skipWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -352,34 +328,21 @@ export function skipWhile<T>(predicate: (value: T) => boolean): Operator<T, T> {
  * @returns Operator
  */
 export function takeUntil<T>(notifier: Stream<unknown>): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
-    let unsubscribe: (() => void) | null = null;
-    let unsubscribeNotifier: (() => void) | null = null;
-
-    const cleanup = () => {
-      unsubscribe?.();
-      unsubscribeNotifier?.();
-    };
-
-    unsubscribeNotifier = notifier.subscribe({
-      next: () => {
-        output.complete();
-        cleanup();
-      },
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
+    const unsubscribeNotifier = notifier.subscribe({
+      next: () => output.complete(),
     });
-
-    unsubscribe = source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => output.next(value),
       error: (e) => output.error(e),
-      complete: () => {
-        cleanup();
-        output.complete();
-      },
+      complete: () => output.complete(),
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      unsubscribeNotifier();
+    };
+  });
 }
 
 /**
@@ -390,17 +353,15 @@ export function takeUntil<T>(notifier: Stream<unknown>): Operator<T, T> {
  * @returns Operator
  */
 export function skipUntil<T>(notifier: Stream<unknown>): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let skipping = true;
 
-    notifier.subscribe({
+    const unsubscribeNotifier = notifier.subscribe({
       next: () => {
         skipping = false;
       },
     });
-
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         if (!skipping) {
           output.next(value);
@@ -410,8 +371,11 @@ export function skipUntil<T>(notifier: Stream<unknown>): Operator<T, T> {
       complete: () => output.complete(),
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      unsubscribeNotifier();
+    };
+  });
 }
 
 /**
@@ -421,11 +385,10 @@ export function skipUntil<T>(notifier: Stream<unknown>): Operator<T, T> {
  * @returns Operator
  */
 export function distinct<T>(): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     const seen = new Set<T>();
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (!seen.has(value)) {
           seen.add(value);
@@ -435,9 +398,7 @@ export function distinct<T>(): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -450,12 +411,11 @@ export function distinct<T>(): Operator<T, T> {
 export function distinctUntilChanged<T>(
   compare: (a: T, b: T) => boolean = (a, b) => a === b
 ): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let hasValue = false;
     let lastValue: T | undefined;
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (!hasValue || !compare(value, lastValue as T)) {
           hasValue = true;
@@ -466,9 +426,7 @@ export function distinctUntilChanged<T>(
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 // ============ Timing Operators ============
@@ -481,44 +439,50 @@ export function distinctUntilChanged<T>(
  * @returns Operator
  */
 export function debounce<T>(ms: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let lastValue: T | undefined;
     let hasValue = false;
 
-    source.subscribe({
+    const clear = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const unsubscribe = source.subscribe({
       next: (value) => {
         lastValue = value;
         hasValue = true;
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-        }
+        clear();
         timeoutId = setTimeout(() => {
-          if (hasValue) {
-            output.next(lastValue as T);
-            hasValue = false;
-          }
           timeoutId = null;
+          if (hasValue) {
+            hasValue = false;
+            output.next(lastValue as T);
+          }
         }, ms);
       },
       error: (e) => {
-        if (timeoutId) clearTimeout(timeoutId);
+        clear();
         output.error(e);
       },
       complete: () => {
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          if (hasValue) {
-            output.next(lastValue as T);
-          }
+        if (timeoutId && hasValue) {
+          hasValue = false;
+          output.next(lastValue as T);
         }
+        clear();
         output.complete();
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      clear();
+    };
+  });
 }
 
 /**
@@ -535,67 +499,66 @@ export function throttle<T>(
 ): Operator<T, T> {
   const { leading = true, trailing = false } = options;
 
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
-    let lastTime = 0;
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let lastValue: T | undefined;
     let hasPending = false;
 
-    const emit = (value: T) => {
-      output.next(value);
-      lastTime = Date.now();
-      hasPending = false;
+    // A value that arrives while no window is open opens a window of `ms`.
+    // `leading` emits that value at once; `trailing` emits the latest value
+    // received during the window when it closes, which opens the next window.
+    const openWindow = () => {
+      timeoutId = setTimeout(closeWindow, ms);
     };
-
-    const scheduleTrailing = () => {
+    const closeWindow = () => {
+      timeoutId = null;
       if (trailing && hasPending) {
-        timeoutId = setTimeout(() => {
-          if (hasPending) {
-            emit(lastValue as T);
-          }
-          timeoutId = null;
-        }, ms - (Date.now() - lastTime));
+        hasPending = false;
+        output.next(lastValue as T);
+        openWindow();
+      }
+    };
+    const clear = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
       }
     };
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
-        lastValue = value;
-        hasPending = true;
-
-        const now = Date.now();
-        const elapsed = now - lastTime;
-
-        if (elapsed >= ms) {
+        if (timeoutId === null) {
           if (leading) {
-            emit(value);
+            output.next(value);
+          } else if (trailing) {
+            lastValue = value;
+            hasPending = true;
           }
-          if (timeoutId) {
-            clearTimeout(timeoutId);
-            timeoutId = null;
-          }
-        } else if (!timeoutId && trailing) {
-          scheduleTrailing();
+          openWindow();
+        } else if (trailing) {
+          lastValue = value;
+          hasPending = true;
         }
       },
       error: (e) => {
-        if (timeoutId) clearTimeout(timeoutId);
+        clear();
         output.error(e);
       },
       complete: () => {
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          if (trailing && hasPending) {
-            output.next(lastValue as T);
-          }
+        clear();
+        if (trailing && hasPending) {
+          hasPending = false;
+          output.next(lastValue as T);
         }
         output.complete();
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      clear();
+    };
+  });
 }
 
 /**
@@ -606,30 +569,35 @@ export function throttle<T>(
  * @returns Operator
  */
 export function delay<T>(ms: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
-    const timeouts: ReturnType<typeof setTimeout>[] = [];
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
+    const timeouts = new Set<ReturnType<typeof setTimeout>>();
 
-    source.subscribe({
-      next: (value) => {
-        const id = setTimeout(() => {
-          output.next(value);
-          const idx = timeouts.indexOf(id);
-          if (idx >= 0) timeouts.splice(idx, 1);
-        }, ms);
-        timeouts.push(id);
-      },
+    const schedule = (fn: () => void) => {
+      const id = setTimeout(() => {
+        timeouts.delete(id);
+        fn();
+      }, ms);
+      timeouts.add(id);
+    };
+    const clear = () => {
+      timeouts.forEach(clearTimeout);
+      timeouts.clear();
+    };
+
+    const unsubscribe = source.subscribe({
+      next: (value) => schedule(() => output.next(value)),
       error: (e) => {
-        timeouts.forEach(clearTimeout);
+        clear();
         output.error(e);
       },
-      complete: () => {
-        setTimeout(() => output.complete(), ms);
-      },
+      complete: () => schedule(() => output.complete()),
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      clear();
+    };
+  });
 }
 
 /**
@@ -640,42 +608,45 @@ export function delay<T>(ms: number): Operator<T, T> {
  * @returns Operator
  */
 export function timeout<T>(ms: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
-    let completed = false;
 
+    const clear = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
     const resetTimeout = () => {
-      if (timeoutId) clearTimeout(timeoutId);
+      clear();
       timeoutId = setTimeout(() => {
-        if (!completed) {
-          output.error(new Error(`Timeout: no value received within ${ms}ms`));
-        }
+        timeoutId = null;
+        output.error(new Error(`Timeout: no value received within ${ms}ms`));
       }, ms);
     };
 
     resetTimeout();
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
-        if (!completed) {
-          resetTimeout();
-          output.next(value);
-        }
+        resetTimeout();
+        output.next(value);
       },
       error: (e) => {
-        if (timeoutId) clearTimeout(timeoutId);
+        clear();
         output.error(e);
       },
       complete: () => {
-        completed = true;
-        if (timeoutId) clearTimeout(timeoutId);
+        clear();
         output.complete();
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      clear();
+    };
+  });
 }
 
 /**
@@ -686,20 +657,18 @@ export function timeout<T>(ms: number): Operator<T, T> {
  * @returns Operator
  */
 export function sample<T>(sampler: Stream<unknown>): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let latest: T | undefined;
     let hasValue = false;
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         latest = value;
         hasValue = true;
       },
       error: (e) => output.error(e),
     });
-
-    sampler.subscribe({
+    const unsubscribeSampler = sampler.subscribe({
       next: () => {
         if (hasValue) {
           output.next(latest as T);
@@ -709,8 +678,11 @@ export function sample<T>(sampler: Stream<unknown>): Operator<T, T> {
       complete: () => output.complete(),
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      unsubscribeSampler();
+    };
+  });
 }
 
 // ============ Higher-Order Operators ============
@@ -724,45 +696,50 @@ export function sample<T>(sampler: Stream<unknown>): Operator<T, T> {
  * @returns Operator
  */
 export function switchMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     let innerUnsubscribe: (() => void) | null = null;
-    let completed = false;
+    let innerActive = false;
     let outerCompleted = false;
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         innerUnsubscribe?.();
-
+        innerUnsubscribe = null;
         try {
           const inner = fn(value);
-          innerUnsubscribe = inner.subscribe({
+          innerActive = true;
+          const unsubscribeInner = inner.subscribe({
             next: (v) => output.next(v),
             error: (e) => output.error(e),
             complete: () => {
-              innerUnsubscribe = null;
-              if (outerCompleted && !completed) {
-                completed = true;
+              innerActive = false;
+              if (outerCompleted) {
                 output.complete();
               }
             },
           });
+          if (innerActive) {
+            innerUnsubscribe = unsubscribeInner;
+          }
         } catch (err) {
+          innerActive = false;
           output.error(err as Error);
         }
       },
       error: (e) => output.error(e),
       complete: () => {
         outerCompleted = true;
-        if (!innerUnsubscribe) {
-          completed = true;
+        if (!innerActive) {
           output.complete();
         }
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      innerUnsubscribe?.();
+    };
+  });
 }
 
 /**
@@ -774,32 +751,32 @@ export function switchMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
  * @returns Operator
  */
 export function mergeMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
-    const innerSubscriptions: (() => void)[] = [];
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
+    const innerSubscriptions = new Set<() => void>();
     let activeInners = 0;
     let outerCompleted = false;
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         try {
           const inner = fn(value);
           activeInners++;
-
-          const unsub = inner.subscribe({
+          let done = false;
+          const unsubscribeInner = inner.subscribe({
             next: (v) => output.next(v),
             error: (e) => output.error(e),
             complete: () => {
+              done = true;
               activeInners--;
-              const idx = innerSubscriptions.indexOf(unsub);
-              if (idx >= 0) innerSubscriptions.splice(idx, 1);
+              innerSubscriptions.delete(unsubscribeInner);
               if (outerCompleted && activeInners === 0) {
                 output.complete();
               }
             },
           });
-
-          innerSubscriptions.push(unsub);
+          if (!done) {
+            innerSubscriptions.add(unsubscribeInner);
+          }
         } catch (err) {
           output.error(err as Error);
         }
@@ -813,8 +790,12 @@ export function mergeMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      innerSubscriptions.forEach((unsubscribeInner) => unsubscribeInner());
+      innerSubscriptions.clear();
+    };
+  });
 }
 
 /** @alias mergeMap */
@@ -829,11 +810,11 @@ export const flatMap = mergeMap;
  * @returns Operator
  */
 export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
     const queue: T[] = [];
     let isProcessing = false;
     let outerCompleted = false;
+    let innerUnsubscribe: (() => void) | null = null;
 
     const processNext = () => {
       if (isProcessing || queue.length === 0) {
@@ -848,14 +829,20 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
 
       try {
         const inner = fn(value);
-        inner.subscribe({
+        let done = false;
+        const unsubscribeInner = inner.subscribe({
           next: (v) => output.next(v),
           error: (e) => output.error(e),
           complete: () => {
+            done = true;
+            innerUnsubscribe = null;
             isProcessing = false;
             processNext();
           },
         });
+        if (!done) {
+          innerUnsubscribe = unsubscribeInner;
+        }
       } catch (err) {
         output.error(err as Error);
         isProcessing = false;
@@ -863,7 +850,7 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
       }
     };
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         queue.push(value);
         processNext();
@@ -877,8 +864,12 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      innerUnsubscribe?.();
+      queue.length = 0;
+    };
+  });
 }
 
 /**
@@ -890,30 +881,32 @@ export function concatMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
  * @returns Operator
  */
 export function exhaustMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
-  return (source: Stream<T>): Stream<R> => {
-    const output = stream<R>();
-    let _innerUnsubscribe: (() => void) | null = null;
+  return (source: Stream<T>): Stream<R> => derivedStream<R>((output) => {
+    let innerUnsubscribe: (() => void) | null = null;
     let isExhausted = false;
     let outerCompleted = false;
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => {
         if (isExhausted) return;
 
         try {
           const inner = fn(value);
           isExhausted = true;
-          _innerUnsubscribe = inner.subscribe({
+          const unsubscribeInner = inner.subscribe({
             next: (v) => output.next(v),
             error: (e) => output.error(e),
             complete: () => {
               isExhausted = false;
-              _innerUnsubscribe = null;
+              innerUnsubscribe = null;
               if (outerCompleted) {
                 output.complete();
               }
             },
           });
+          if (isExhausted) {
+            innerUnsubscribe = unsubscribeInner;
+          }
         } catch (err) {
           output.error(err as Error);
         }
@@ -927,8 +920,11 @@ export function exhaustMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
       },
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      innerUnsubscribe?.();
+    };
+  });
 }
 
 // ============ Error Handling Operators ============
@@ -941,15 +937,15 @@ export function exhaustMap<T, R>(fn: (value: T) => Stream<R>): Operator<T, R> {
  * @returns Operator
  */
 export function catchError<T>(fn: (error: Error) => Stream<T>): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
+    let fallbackUnsubscribe: (() => void) | null = null;
 
-    source.subscribe({
+    const unsubscribe = source.subscribe({
       next: (value) => output.next(value),
       error: (e) => {
         try {
           const fallback = fn(e);
-          fallback.subscribe({
+          fallbackUnsubscribe = fallback.subscribe({
             next: (v) => output.next(v),
             error: (err) => output.error(err),
             complete: () => output.complete(),
@@ -961,8 +957,11 @@ export function catchError<T>(fn: (error: Error) => Stream<T>): Operator<T, T> {
       complete: () => output.complete(),
     });
 
-    return output;
-  };
+    return () => {
+      unsubscribe();
+      fallbackUnsubscribe?.();
+    };
+  });
 }
 
 /**
@@ -973,21 +972,21 @@ export function catchError<T>(fn: (error: Error) => Stream<T>): Operator<T, T> {
  * @returns Operator
  */
 export function retry<T>(count: number): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let retries = 0;
-    let _unsubscribe: (() => void) | null = null;
+    let unsubscribe: (() => void) | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const doSubscribe = () => {
-      _unsubscribe = source.subscribe({
+      unsubscribe = source.subscribe({
         next: (value) => output.next(value),
         error: (e) => {
           if (retries < count) {
             retries++;
-            setTimeout(() => {
-              if (!output.disposed) {
-                doSubscribe();
-              }
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              unsubscribe?.();
+              doSubscribe();
             }, 0);
           } else {
             output.error(e);
@@ -999,8 +998,14 @@ export function retry<T>(count: number): Operator<T, T> {
 
     doSubscribe();
 
-    return output;
-  };
+    return () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      unsubscribe?.();
+    };
+  });
 }
 
 /**
@@ -1011,21 +1016,10 @@ export function retry<T>(count: number): Operator<T, T> {
  * @returns Operator
  */
 export function retryWhen<T>(fn: (errors: Stream<Error>) => Stream<unknown>): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     const errorSubject = stream<Error>();
     let shouldRetry = true;
     let unsubscribe: (() => void) | null = null;
-
-    const retryNotifier = fn(errorSubject);
-    retryNotifier.subscribe({
-      next: () => {
-        if (shouldRetry) {
-          subscribe();
-        }
-      },
-      error: (e) => output.error(e),
-    });
 
     const subscribe = () => {
       unsubscribe?.();
@@ -1041,10 +1035,24 @@ export function retryWhen<T>(fn: (errors: Stream<Error>) => Stream<unknown>): Op
       });
     };
 
+    const retryNotifier = fn(errorSubject);
+    const unsubscribeNotifier = retryNotifier.subscribe({
+      next: () => {
+        if (shouldRetry) {
+          subscribe();
+        }
+      },
+      error: (e) => output.error(e),
+    });
+
     subscribe();
 
-    return output;
-  };
+    return () => {
+      unsubscribe?.();
+      unsubscribeNotifier();
+      errorSubject.dispose();
+    };
+  });
 }
 
 // ============ Utility Operators ============
@@ -1057,10 +1065,9 @@ export function retryWhen<T>(fn: (errors: Stream<Error>) => Stream<unknown>): Op
  * @returns Operator
  */
 export function tap<T>(fn: (value: T) => void): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         try {
           fn(value);
@@ -1072,9 +1079,7 @@ export function tap<T>(fn: (value: T) => void): Operator<T, T> {
       error: (e) => output.error(e),
       complete: () => output.complete(),
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1085,10 +1090,9 @@ export function tap<T>(fn: (value: T) => void): Operator<T, T> {
  * @returns Operator
  */
 export function finalize<T>(fn: () => void): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => output.next(value),
       error: (e) => {
         try {
@@ -1107,9 +1111,7 @@ export function finalize<T>(fn: () => void): Operator<T, T> {
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1120,11 +1122,10 @@ export function finalize<T>(fn: () => void): Operator<T, T> {
  * @returns Operator
  */
 export function defaultIfEmpty<T>(value: T): Operator<T, T> {
-  return (source: Stream<T>): Stream<T> => {
-    const output = stream<T>();
+  return (source: Stream<T>): Stream<T> => derivedStream<T>((output) => {
     let hasValue = false;
 
-    source.subscribe({
+    return source.subscribe({
       next: (v) => {
         hasValue = true;
         output.next(v);
@@ -1137,9 +1138,7 @@ export function defaultIfEmpty<T>(value: T): Operator<T, T> {
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1150,10 +1149,9 @@ export function defaultIfEmpty<T>(value: T): Operator<T, T> {
  * @returns Operator
  */
 export function every<T>(predicate: (value: T) => boolean): Operator<T, boolean> {
-  return (source: Stream<T>): Stream<boolean> => {
-    const output = stream<boolean>();
+  return (source: Stream<T>): Stream<boolean> => derivedStream<boolean>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (!predicate(value)) {
           output.next(false);
@@ -1166,9 +1164,7 @@ export function every<T>(predicate: (value: T) => boolean): Operator<T, boolean>
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1179,10 +1175,9 @@ export function every<T>(predicate: (value: T) => boolean): Operator<T, boolean>
  * @returns Operator
  */
 export function some<T>(predicate: (value: T) => boolean): Operator<T, boolean> {
-  return (source: Stream<T>): Stream<boolean> => {
-    const output = stream<boolean>();
+  return (source: Stream<T>): Stream<boolean> => derivedStream<boolean>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (predicate(value)) {
           output.next(true);
@@ -1195,9 +1190,7 @@ export function some<T>(predicate: (value: T) => boolean): Operator<T, boolean> 
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1207,11 +1200,10 @@ export function some<T>(predicate: (value: T) => boolean): Operator<T, boolean> 
  * @returns Operator
  */
 export function count<T>(): Operator<T, number> {
-  return (source: Stream<T>): Stream<number> => {
-    const output = stream<number>();
+  return (source: Stream<T>): Stream<number> => derivedStream<number>((output) => {
     let counter = 0;
 
-    source.subscribe({
+    return source.subscribe({
       next: () => counter++,
       error: (e) => output.error(e),
       complete: () => {
@@ -1219,9 +1211,7 @@ export function count<T>(): Operator<T, number> {
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1232,10 +1222,9 @@ export function count<T>(): Operator<T, number> {
  * @returns Operator
  */
 export function find<T>(predicate: (value: T) => boolean): Operator<T, T | undefined> {
-  return (source: Stream<T>): Stream<T | undefined> => {
-    const output = stream<T | undefined>();
+  return (source: Stream<T>): Stream<T | undefined> => derivedStream<T | undefined>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: (value) => {
         if (predicate(value)) {
           output.next(value);
@@ -1248,9 +1237,7 @@ export function find<T>(predicate: (value: T) => boolean): Operator<T, T | undef
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**
@@ -1260,10 +1247,9 @@ export function find<T>(predicate: (value: T) => boolean): Operator<T, T | undef
  * @returns Operator
  */
 export function isEmpty<T>(): Operator<T, boolean> {
-  return (source: Stream<T>): Stream<boolean> => {
-    const output = stream<boolean>();
+  return (source: Stream<T>): Stream<boolean> => derivedStream<boolean>((output) => {
 
-    source.subscribe({
+    return source.subscribe({
       next: () => {
         output.next(false);
         output.complete();
@@ -1274,9 +1260,7 @@ export function isEmpty<T>(): Operator<T, boolean> {
         output.complete();
       },
     });
-
-    return output;
-  };
+  });
 }
 
 /**

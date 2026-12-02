@@ -43,7 +43,13 @@ function getStorage(type: StorageType): Storage | null {
     return null;
   }
 
-  return type === 'session' ? sessionStorage : localStorage;
+  try {
+    return type === 'session' ? sessionStorage : localStorage;
+  } catch {
+    // Accessing storage throws a SecurityError when it is blocked (private
+    // browsing, sandboxed iframes, disabled cookies): keep values in memory.
+    return null;
+  }
 }
 
 const defaultSerialize = (value: unknown): string => JSON.stringify(value);

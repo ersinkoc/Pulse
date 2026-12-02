@@ -10,10 +10,10 @@ import type { Disposable } from '../types';
  * Supports parent-child hierarchies for grouped cleanup.
  */
 export class DisposalManager {
-  private registry = new FinalizationRegistry<string>((id) => {
-    this.cleanupById(id);
-  });
-
+  // Resources are held strongly until they are disposed or unregistered, so
+  // there is no garbage-collection based cleanup: a finalizer could only run
+  // after the manager dropped a resource, and then hit an ID reused after
+  // clear().
   private resources = new Map<string, Disposable>();
   private children = new Map<string, Set<string>>();
   private parents = new Map<string, string>();
@@ -29,8 +29,6 @@ export class DisposalManager {
   register(disposable: Disposable, parent?: string): string {
     const id = `disposable-${++this.idCounter}`;
     this.resources.set(id, disposable);
-
-    this.registry.register(disposable, id);
 
     if (parent) {
       this.parents.set(id, parent);
@@ -50,7 +48,6 @@ export class DisposalManager {
    */
   unregister(id: string): void {
     this.resources.delete(id);
-    this.registry.unregister?.({});
 
     const parent = this.parents.get(id);
     if (parent) {
@@ -94,7 +91,11 @@ export class DisposalManager {
 
     this.resources.delete(id);
     this.children.delete(id);
-    this.parents.delete(id);
+    const parent = this.parents.get(id);
+    if (parent) {
+      this.children.get(parent)?.delete(id);
+      this.parents.delete(id);
+    }
 
     return true;
   }
@@ -149,23 +150,6 @@ export class DisposalManager {
     this.children.clear();
     this.parents.clear();
     this.idCounter = 0;
-  }
-
-  private cleanupById(id: string): void {
-    this.resources.delete(id);
-
-    const children = this.children.get(id);
-    if (children) {
-      for (const childId of children) {
-        const child = this.resources.get(childId);
-        if (child && !child.disposed) {
-          child.dispose();
-        }
-      }
-      this.children.delete(id);
-    }
-
-    this.parents.delete(id);
   }
 }
 

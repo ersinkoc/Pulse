@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An `effect` only tracked the signals it read on its first run. After a re-run that read different signals (`flag.get() ? a.get() : b.get()`), changes to the newly read signals were ignored and changes to signals it no longer read still re-ran it. Every run now records its own dependencies, also when the re-run is triggered inside `untracked()`.
 - A `computed` whose first value was `undefined` (for example `computed(() => user.get()?.name)` while `user` is `null`) never notified its effects and subscribers when its value changed later.
 - Effects and subscribers of a `computed` that reads another `computed` (such as `quadrupled = computed(() => doubled.get() * 2)` from the README) were not notified when the underlying signal changed; only `quadrupled.get()` saw the new value. Changes now propagate through chains of computeds, and an effect on a diamond-shaped graph runs once per change.
+- The README's `const dispose = effect(...); dispose()` threw "dispose is not a function". The value returned by `effect()` is now callable and disposes the effect; `.dispose()`, `.disposed` and its other members are unchanged (the `Effect` type gains the call signature).
+- Stream operators and `merge()`/`combineLatest()` subscribed to their sources as soon as they were created and never unsubscribed, so every `pipe()` leaked a subscription (and pending timers) for the lifetime of the source. They now subscribe when their output gets its first subscriber and release their sources, inner streams and timers when the last subscriber unsubscribes, the output completes or it is disposed. A new subscriber reconnects with fresh operator state.
+- `throttle(ms, { leading: false, trailing: true })` never emitted. It now emits the latest value at the end of each window.
+- `merge()` never completed. It now completes when all of its sources have completed (at once when it has none).
+- `take(0)` never completed. It now completes as soon as it is subscribed, without subscribing to the source.
+- `onSignalChange()` callbacks were never called, because signal changes were not reported to DevTools. With `enableDevTools({ trace: true })`, every signal change now reaches them (unnamed signals are reported as `pulse-<n>`).
+- `withHistory()`: after `dispose()`, `canUndo()` stayed true and `undo()` set the signal to `undefined`.
+- `persist()`, `persistedSignal()`, `getPersisted()` and `clearPersisted()` threw when the browser blocks storage access (private browsing, sandboxed iframes, disabled cookies). The signal now keeps working in memory.
+- `DisposalManager`: a resource dropped by `clear()` could, once garbage collected, remove the resource registered later under the same ID and dispose its children. Disposing a child also left it listed in `getChildren()` of its parent.
+
+### Internal
+- `persist-plugin`, `history-plugin`, `core/disposal` and `devtools-plugin` are no longer excluded from coverage and have their own tests.
 
 ## [1.2.0] - 2026-12-02
 

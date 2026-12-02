@@ -54,8 +54,13 @@ export interface Computed<T> extends Disposable {
 
 /**
  * Side effect that auto-tracks signal dependencies.
+ *
+ * The handle is callable: `effect(fn)()` disposes the effect, like
+ * `effect(fn).dispose()`.
  */
-export type Effect = Disposable;
+export interface Effect extends Disposable {
+  (): void;
+}
 
 /**
  * Observer interface for stream subscriptions.

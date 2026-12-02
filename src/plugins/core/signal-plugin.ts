@@ -4,6 +4,7 @@
  */
 
 import type {
+  Disposable,
   Signal,
   Computed,
   Effect,
@@ -18,6 +19,7 @@ import { PulseError, signalDisposedError, computedError } from '../../errors';
 import { strictEqual } from '../../utils/equality';
 import { getDependencyGraph } from '../../core/dependency-graph';
 import { getScheduler } from '../../core/scheduler';
+import { notifySignalChange } from './devtools-plugin';
 
 type StreamConstructor = new <T>() => Stream<T>;
 let _streamImpl: StreamConstructor | null = null;
@@ -95,7 +97,15 @@ class SignalImpl<T> implements Signal<T>, SignalNode<T> {
       return;
     }
 
+    const oldValue = this._value;
     this._value = newValue;
+
+    notifySignalChange({
+      name: this.options.name ?? this.id.description ?? 'signal',
+      oldValue,
+      newValue,
+      timestamp: Date.now(),
+    });
 
     const graph = getDependencyGraph();
     graph.markDirty(this);
@@ -377,7 +387,7 @@ class ComputedImpl<T> implements Computed<T>, ComputedNode<T> {
   }
 }
 
-class EffectImpl implements Effect, EffectNode {
+class EffectImpl implements Disposable, EffectNode {
   readonly id: symbol;
   fn: () => void | (() => void);
   cleanup: (() => void) | null = null;
@@ -511,7 +521,32 @@ export function computed<T>(fn: () => T, options?: SignalOptions<T>): Computed<T
  * ```
  */
 export function effect(fn: () => void | (() => void)): Effect {
-  return new EffectImpl(fn);
+  const node = new EffectImpl(fn);
+
+  // A callable handle, so `const dispose = effect(...); dispose()` works,
+  // that keeps the members of the effect object.
+  const handle = (() => node.dispose()) as Effect & EffectNode;
+  Object.defineProperties(handle, {
+    id: { get: () => node.id, enumerable: true },
+    fn: {
+      get: () => node.fn,
+      set: (value: EffectNode['fn']) => {
+        node.fn = value;
+      },
+      enumerable: true,
+    },
+    cleanup: {
+      get: () => node.cleanup,
+      set: (value: EffectNode['cleanup']) => {
+        node.cleanup = value;
+      },
+      enumerable: true,
+    },
+    disposed: { get: () => node.disposed, enumerable: true },
+    dispose: { value: () => node.dispose(), enumerable: true },
+  });
+
+  return handle;
 }
 
 /**

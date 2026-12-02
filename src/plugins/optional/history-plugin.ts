@@ -158,6 +158,8 @@ export function withHistory<T>(
   const dispose = () => {
     unsubscribe();
     history.length = 0;
+    // Nothing is left to undo or redo; undo() must not set `undefined`.
+    currentIndex = 0;
   };
 
   return {

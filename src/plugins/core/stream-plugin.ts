@@ -26,11 +26,24 @@ function generateStreamId(): symbol {
   return Symbol(`stream-${++streamIdCounter}`);
 }
 
+/**
+ * Connects a derived stream to its sources and returns the teardown that
+ * releases them.
+ * @internal
+ */
+export type StreamProducer<T> = (output: Stream<T>) => (() => void) | void;
+
 class StreamImpl<T> implements Stream<T> {
   readonly id: symbol;
   private _disposed = false;
   private _completed = false;
   private _error: Error | null = null;
+
+  // Derived streams (operator outputs) connect to their sources only while
+  // they have subscribers.
+  private producer: StreamProducer<T> | null = null;
+  private teardown: (() => void) | null = null;
+  private active = false;
 
   private observers = new Set<Observer<T>>();
   private buffer: T[] = [];
@@ -108,6 +121,9 @@ class StreamImpl<T> implements Stream<T> {
         // Ignore observer errors
       }
     }
+
+    // A completed stream no longer needs its sources.
+    this.deactivate();
   }
 
   subscribe(observer: Observer<T> | ((value: T) => void)): () => void {
@@ -142,9 +158,47 @@ class StreamImpl<T> implements Stream<T> {
       }
     }
 
+    this.activate();
+
     return () => {
-      this.observers.delete(obs);
+      if (this.observers.delete(obs) && this.observers.size === 0) {
+        this.deactivate();
+      }
     };
+  }
+
+  /**
+   * Make this a derived stream: `producer` connects it to its sources when it
+   * gets its first subscriber and its teardown runs when the last subscriber
+   * leaves, the stream completes or it is disposed.
+   * @internal
+   */
+  setProducer(producer: StreamProducer<T>): void {
+    this.producer = producer;
+  }
+
+  private activate(): void {
+    if (!this.producer || this.active || this._completed || this._disposed || this.observers.size === 0) {
+      return;
+    }
+    this.active = true;
+    const teardown = this.producer(this);
+    if (this.active) {
+      this.teardown = teardown ?? null;
+    } else {
+      // Completed or lost its subscribers while connecting.
+      teardown?.();
+    }
+  }
+
+  private deactivate(): void {
+    if (!this.active) {
+      return;
+    }
+    this.active = false;
+    const teardown = this.teardown;
+    this.teardown = null;
+    teardown?.();
   }
 
   pipe<R>(operator: Operator<T, R>): Stream<R> {
@@ -183,6 +237,7 @@ class StreamImpl<T> implements Stream<T> {
     this._disposed = true;
     this.observers.clear();
     this.buffer = [];
+    this.deactivate();
   }
 
   private handleError(err: Error, observer?: Observer<T>): void {
@@ -214,6 +269,19 @@ class StreamImpl<T> implements Stream<T> {
  */
 export function stream<T>(options?: StreamOptions): Stream<T> {
   return new StreamImpl<T>(options);
+}
+
+/**
+ * Create a derived stream that subscribes to its sources lazily: `producer`
+ * runs when the stream gets its first subscriber and the teardown it returns
+ * runs when the last subscriber unsubscribes, the stream completes or it is
+ * disposed. Used by `merge`, `combineLatest` and the operators.
+ * @internal
+ */
+export function derivedStream<T>(producer: StreamProducer<T>): Stream<T> {
+  const output = new StreamImpl<T>();
+  output.setProducer(producer);
+  return output;
 }
 
 /**
@@ -262,19 +330,29 @@ export function pipe<T, R>(source: Stream<T>, ...operators: Operator<any, any>[]
  * ```
  */
 export function merge<T>(...streams: Stream<T>[]): Stream<T> {
-  const output = stream<T>();
+  return derivedStream<T>((output) => {
+    let remaining = streams.length;
+    if (remaining === 0) {
+      output.complete();
+      return;
+    }
 
-  for (const s of streams) {
-    s.subscribe({
-      next: (v) => output.next(v),
-      error: (e) => output.error(e),
-      complete: () => {
-        // Only complete output when all sources complete
-      },
-    });
-  }
+    const unsubscribes = streams.map((s) =>
+      s.subscribe({
+        next: (v) => output.next(v),
+        error: (e) => output.error(e),
+        complete: () => {
+          // Complete the output once every source has completed.
+          remaining--;
+          if (remaining === 0) {
+            output.complete();
+          }
+        },
+      })
+    );
 
-  return output;
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+  });
 }
 
 /**
@@ -293,32 +371,33 @@ export function merge<T>(...streams: Stream<T>[]): Stream<T> {
 export function combineLatest<T extends unknown[]>(
   ...streams: { [K in keyof T]: Stream<T[K]> }
 ): Stream<T> {
-  const output = stream<T>();
-  const latest: unknown[] = new Array(streams.length);
-  const hasValue = new Array(streams.length).fill(false);
-  let completeCount = 0;
+  return derivedStream<T>((output) => {
+    const latest: unknown[] = new Array(streams.length);
+    const hasValue = new Array(streams.length).fill(false);
+    let completeCount = 0;
 
-  streams.forEach((s, index) => {
-    s.subscribe({
-      next: (value) => {
-        latest[index] = value;
-        hasValue[index] = true;
+    const unsubscribes = streams.map((s, index) =>
+      s.subscribe({
+        next: (value) => {
+          latest[index] = value;
+          hasValue[index] = true;
 
-        if (hasValue.every(Boolean)) {
-          output.next([...latest] as T);
-        }
-      },
-      error: (e) => output.error(e),
-      complete: () => {
-        completeCount++;
-        if (completeCount === streams.length) {
-          output.complete();
-        }
-      },
-    });
+          if (hasValue.every(Boolean)) {
+            output.next([...latest] as T);
+          }
+        },
+        error: (e) => output.error(e),
+        complete: () => {
+          completeCount++;
+          if (completeCount === streams.length) {
+            output.complete();
+          }
+        },
+      })
+    );
+
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
   });
-
-  return output;
 }
 
 /**
