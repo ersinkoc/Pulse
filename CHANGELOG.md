@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Changed
 - No runtime dependencies: `@oxog/emitter` (the kernel's internal event bus) is bundled into the build, so installing `@oxog/pulse` installs nothing else. `@oxog/plugin` and `@oxog/types` were listed as dependencies but never imported, and are dropped. The public API and its type declarations are unchanged (the declarations never referenced an @oxog package). Pulse exports no class or type from another @oxog package, so the usual caveats of bundled code (a bundled class being a separate nominal type, `instanceof` against the original package's error classes being false) do not reach Pulse's API; an app that also installs `@oxog/emitter` gets a separate copy of it.
 - `typesVersions` maps `@oxog/pulse/plugins`, `/react`, `/vue`, `/svelte` and `/operators` to their declarations for TypeScript's `moduleResolution: "node"` (node10), which ignores `exports`.
