@@ -23,3 +23,7 @@ test-fixtures/
 
 # Mirrors README code blocks verbatim (README drift guard)
 tests/readme/
+
+# Managed by oxog-standard: copied verbatim, never reformatted
+eslint.base.mjs
+scripts/check-package.mjs
