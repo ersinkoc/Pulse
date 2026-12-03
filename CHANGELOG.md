@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
 ### Fixed
 - `kernel.unregister('devtools')` left the DevTools plugin's `signal:change` listener on the kernel, so the kernel kept building and delivering a change event for every signal change, and each later `kernel.use(DevToolsPlugin)` added one more listener. Unregistering the plugin now removes its listeners from that kernel.
 
