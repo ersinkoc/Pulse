@@ -96,6 +96,23 @@ describe('devtools plugin', () => {
     expect(isDevToolsEnabled()).toBe(false);
   });
 
+  it('removes its signal:change listener when unregistered', () => {
+    type Listening = { hasListeners(event: string): boolean };
+    const kernel = createPulse();
+    const other = createPulse();
+    other.use(DevToolsPlugin);
+    for (let i = 0; i < 3; i++) {
+      kernel.use(DevToolsPlugin);
+      expect((kernel as unknown as Listening).hasListeners('signal:change')).toBe(true);
+      kernel.unregister('devtools');
+    }
+    expect((kernel as unknown as Listening).hasListeners('signal:change')).toBe(false);
+    expect((kernel as unknown as Listening).hasListeners('plugin:unregistered')).toBe(false);
+    // Another kernel's installation keeps forwarding.
+    expect((other as unknown as Listening).hasListeners('signal:change')).toBe(true);
+    other.dispose();
+  });
+
   it('snapshots the dependency graph', () => {
     const a = signal(1, { name: 'a' });
     const b = computed(() => a.get() * 2, { name: 'b' });

@@ -126,9 +126,17 @@ export const DevToolsPlugin: PulsePlugin = {
   version: '1.0.0',
 
   install(kernel): void {
-    kernel.on('signal:change', (payload) => {
+    const offChange = kernel.on('signal:change', (payload) => {
       if (devToolsEnabled) {
         notifySignalChange(payload as SignalChangeInfo);
+      }
+    });
+    // onDestroy() is not told which kernel unregistered the plugin, so drop
+    // this kernel's listeners when it reports the unregistration.
+    const offUnregistered = kernel.on('plugin:unregistered', (payload) => {
+      if ((payload as { name: string }).name === DevToolsPlugin.name) {
+        offChange();
+        offUnregistered();
       }
     });
   },
