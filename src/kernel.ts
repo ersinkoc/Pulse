@@ -27,6 +27,16 @@ interface PulseEvents {
   [key: string]: unknown;
 }
 
+/**
+ * Report the rejection of an async hook (such as `onDestroy`) the same way as
+ * a synchronous throw, instead of leaving an unhandled rejection.
+ */
+function onRejected(result: unknown, report: (error: unknown) => void): void {
+  if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+    (result as PromiseLike<unknown>).then(undefined, report);
+  }
+}
+
 class PulseKernelImpl implements PulseKernel {
   readonly plugins: Map<string, PulsePlugin>;
   private emitter: ReturnType<typeof createEmitter<PulseEvents>>;
@@ -75,15 +85,18 @@ class PulseKernelImpl implements PulseKernel {
       }
     }
 
-    try {
-      if (plugin.onDestroy) {
-        void plugin.onDestroy();
-      }
-    } catch (error) {
+    const reportError = (error: unknown): void => {
       if (plugin.onError) {
         plugin.onError(error as Error);
       }
       this.emitter.emit('plugin:error', { name, error });
+    };
+    try {
+      if (plugin.onDestroy) {
+        onRejected(plugin.onDestroy(), reportError);
+      }
+    } catch (error) {
+      reportError(error);
     }
 
     this.plugins.delete(name);
@@ -123,12 +136,15 @@ class PulseKernelImpl implements PulseKernel {
 
   dispose(): void {
     for (const [name, plugin] of [...this.plugins]) {
+      const reportError = (error: unknown): void => {
+        console.error(`Error disposing plugin '${name}':`, error);
+      };
       try {
         if (plugin.onDestroy) {
-          void plugin.onDestroy();
+          onRejected(plugin.onDestroy(), reportError);
         }
       } catch (error) {
-        console.error(`Error disposing plugin '${name}':`, error);
+        reportError(error);
       }
     }
 

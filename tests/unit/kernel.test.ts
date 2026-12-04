@@ -364,3 +364,47 @@ describe('kernel', () => {
     });
   });
 });
+
+describe('async onDestroy failures', () => {
+  it('routes a rejecting async onDestroy to onError, plugin:error and console.error', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', probe);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const failure = new Error('destroy failed');
+      const onError = vi.fn();
+      const events: unknown[] = [];
+      const kernel = createPulse();
+      kernel.on('plugin:error', (payload) => events.push(payload));
+      kernel.use({
+        name: 'async-destroy',
+        version: '1.0.0',
+        install: () => {},
+        onDestroy: () => Promise.reject(failure),
+        onError,
+      });
+      kernel.unregister('async-destroy');
+
+      const disposed = createPulse();
+      disposed.use({
+        name: 'async-dispose',
+        version: '1.0.0',
+        install: () => {},
+        onDestroy: () => Promise.reject(failure),
+      });
+      disposed.dispose();
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(onError).toHaveBeenCalledWith(failure);
+      expect(events).toEqual([{ name: 'async-destroy', error: failure }]);
+      expect(consoleError).toHaveBeenCalledWith("Error disposing plugin 'async-dispose':", failure);
+      expect(unhandled).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+      process.off('unhandledRejection', probe);
+    }
+  });
+});

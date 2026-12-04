@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `kernel.unregister(name)` and `kernel.dispose()` reported an `onDestroy()` that threw (to the plugin's `onError` and a `plugin:error` event, or to `console.error` on dispose), but an async `onDestroy()`, which the plugin type allows, that rejected escaped as an unhandled promise rejection and stopped the process on Node 15 and later. Rejections now go to the same place as a synchronous throw.
+
 ## [1.3.3] - 2026-12-04
 
 ### Fixed
