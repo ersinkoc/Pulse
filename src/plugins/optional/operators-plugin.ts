@@ -476,6 +476,32 @@ export function distinctUntilChanged<T>(
 
 // ============ Timing Operators ============
 
+// Runtimes run setTimeout delays above 2^31-1 ms (and Infinity) after ~1ms.
+// Longer delays are chained; Infinity never fires.
+const MAX_TIMER_DELAY = 2_147_483_647;
+
+interface Timer {
+  id: ReturnType<typeof setTimeout> | undefined;
+}
+
+function setTimer(fn: () => void, ms: number): Timer {
+  const timer: Timer = { id: undefined };
+  const arm = (remaining: number) => {
+    if (remaining === Infinity) return;
+    timer.id =
+      remaining > MAX_TIMER_DELAY
+        ? setTimeout(() => arm(remaining - MAX_TIMER_DELAY), MAX_TIMER_DELAY)
+        : setTimeout(fn, remaining);
+  };
+  arm(ms);
+  return timer;
+}
+
+function clearTimer(timer: Timer): void {
+  if (timer.id !== undefined) clearTimeout(timer.id);
+  timer.id = undefined;
+}
+
 /**
  * Debounce values by time.
  *
@@ -486,13 +512,13 @@ export function distinctUntilChanged<T>(
 export function debounce<T>(ms: number): Operator<T, T> {
   return (source: Stream<T>): Stream<T> =>
     derivedStream<T>((output) => {
-      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let timeoutId: Timer | null = null;
       let lastValue: T | undefined;
       let hasValue = false;
 
       const clear = () => {
         if (timeoutId) {
-          clearTimeout(timeoutId);
+          clearTimer(timeoutId);
           timeoutId = null;
         }
       };
@@ -502,7 +528,7 @@ export function debounce<T>(ms: number): Operator<T, T> {
           lastValue = value;
           hasValue = true;
           clear();
-          timeoutId = setTimeout(() => {
+          timeoutId = setTimer(() => {
             timeoutId = null;
             if (hasValue) {
               hasValue = false;
@@ -547,7 +573,7 @@ export function throttle<T>(
 
   return (source: Stream<T>): Stream<T> =>
     derivedStream<T>((output) => {
-      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let timeoutId: Timer | null = null;
       let lastValue: T | undefined;
       let hasPending = false;
 
@@ -555,7 +581,7 @@ export function throttle<T>(
       // `leading` emits that value at once; `trailing` emits the latest value
       // received during the window when it closes, which opens the next window.
       const openWindow = () => {
-        timeoutId = setTimeout(closeWindow, ms);
+        timeoutId = setTimer(closeWindow, ms);
       };
       const closeWindow = () => {
         timeoutId = null;
@@ -567,7 +593,7 @@ export function throttle<T>(
       };
       const clear = () => {
         if (timeoutId) {
-          clearTimeout(timeoutId);
+          clearTimer(timeoutId);
           timeoutId = null;
         }
       };
@@ -618,17 +644,17 @@ export function throttle<T>(
 export function delay<T>(ms: number): Operator<T, T> {
   return (source: Stream<T>): Stream<T> =>
     derivedStream<T>((output) => {
-      const timeouts = new Set<ReturnType<typeof setTimeout>>();
+      const timeouts = new Set<Timer>();
 
       const schedule = (fn: () => void) => {
-        const id = setTimeout(() => {
+        const id = setTimer(() => {
           timeouts.delete(id);
           fn();
         }, ms);
         timeouts.add(id);
       };
       const clear = () => {
-        timeouts.forEach(clearTimeout);
+        timeouts.forEach(clearTimer);
         timeouts.clear();
       };
 
@@ -658,17 +684,17 @@ export function delay<T>(ms: number): Operator<T, T> {
 export function timeout<T>(ms: number): Operator<T, T> {
   return (source: Stream<T>): Stream<T> =>
     derivedStream<T>((output) => {
-      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let timeoutId: Timer | null = null;
 
       const clear = () => {
         if (timeoutId) {
-          clearTimeout(timeoutId);
+          clearTimer(timeoutId);
           timeoutId = null;
         }
       };
       const resetTimeout = () => {
         clear();
-        timeoutId = setTimeout(() => {
+        timeoutId = setTimer(() => {
           timeoutId = null;
           output.error(new Error(`Timeout: no value received within ${ms}ms`));
         }, ms);

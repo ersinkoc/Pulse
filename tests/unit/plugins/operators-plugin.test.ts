@@ -858,6 +858,39 @@ describe('operators', () => {
       expect(fn).toHaveBeenCalledWith(1);
       expect(errorFn).not.toHaveBeenCalled();
     });
+
+    it('never errors with Infinity and honours delays above 2^31-1 ms', () => {
+      const MAX = 2_147_483_647;
+      const never = vi.fn();
+      const late = vi.fn();
+      pipe(stream<number>(), timeout(Infinity)).subscribe({ error: never });
+      pipe(stream<number>(), timeout(MAX + 1)).subscribe({ error: late });
+
+      vi.advanceTimersByTime(MAX);
+      expect(never).not.toHaveBeenCalled();
+      expect(late).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(late).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(MAX);
+      expect(never).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('timing operators with Infinity', () => {
+    it('debounce and delay hold the value instead of emitting after ~1ms', () => {
+      const s = stream<number>();
+      const debounced = vi.fn();
+      const delayed = vi.fn();
+      pipe(s, debounce(Infinity)).subscribe(debounced);
+      pipe(s, delay(Infinity)).subscribe(delayed);
+
+      s.next(1);
+      vi.advanceTimersByTime(10);
+
+      expect(debounced).not.toHaveBeenCalled();
+      expect(delayed).not.toHaveBeenCalled();
+    });
   });
 
   describe('sample', () => {

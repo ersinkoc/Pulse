@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `timeout(ms)`, `debounce(ms)`, `delay(ms)` and `throttle(ms)` with `Infinity` or a delay above 2147483647 ms (about 24.8 days) acted after about 1 ms, because runtimes run such timers at once: `timeout(Infinity)` errored right after subscribing, and `debounce(Infinity)` and `delay(Infinity)` emitted every value after 1 ms. Longer delays are now honoured, and `Infinity` never fires (`timeout(Infinity)` never errors, `debounce(Infinity)` emits only on complete, `delay(Infinity)` holds values).
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed
