@@ -190,6 +190,13 @@ function returning a stream or a promise.
   `stream()` that has errored replays its error to every new subscriber, so each
   attempt fails once until the retries are used up.
 
+**Errors thrown by your callbacks:** an `effect()` whose first run throws throws from `effect()`.
+After that nobody can catch them, so errors from effects, effect cleanups and signal or computed
+subscribers are printed with `console.error` and the other subscribers still run. A stream
+observer's `next()` error goes to that observer's `error()` (or is printed); errors thrown by
+`error()` and `complete()` observers are printed. Plugin hook errors go to the plugin's `onError`
+and the `'plugin:error'` event.
+
 ---
 
 ## 🎯 Usage Examples

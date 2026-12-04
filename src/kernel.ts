@@ -37,6 +37,22 @@ function onRejected(result: unknown, report: (error: unknown) => void): void {
   }
 }
 
+/**
+ * Pass an error to the plugin's onError. If onError itself throws, that is
+ * printed: it must not replace the original error, stop unregister() halfway
+ * or escape from a rejection handler as an unhandled rejection.
+ */
+function callOnError(plugin: PulsePlugin, error: unknown): void {
+  if (!plugin.onError) {
+    return;
+  }
+  try {
+    plugin.onError(error as Error);
+  } catch (handlerError) {
+    console.error(`[@oxog/pulse] onError of plugin '${plugin.name}' failed:`, handlerError);
+  }
+}
+
 class PulseKernelImpl implements PulseKernel {
   readonly plugins: Map<string, PulsePlugin>;
   private emitter: ReturnType<typeof createEmitter<PulseEvents>>;
@@ -65,9 +81,7 @@ class PulseKernelImpl implements PulseKernel {
       this.plugins.set(plugin.name, plugin);
       this.emitter.emit('plugin:installed', { name: plugin.name });
     } catch (error) {
-      if (plugin.onError) {
-        plugin.onError(error as Error);
-      }
+      callOnError(plugin, error);
       this.emitter.emit('plugin:error', { name: plugin.name, error });
       throw error;
     }
@@ -86,9 +100,7 @@ class PulseKernelImpl implements PulseKernel {
     }
 
     const reportError = (error: unknown): void => {
-      if (plugin.onError) {
-        plugin.onError(error as Error);
-      }
+      callOnError(plugin, error);
       this.emitter.emit('plugin:error', { name, error });
     };
     try {

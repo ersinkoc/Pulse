@@ -47,6 +47,14 @@ function generateStreamId(): symbol {
  */
 export type StreamProducer<T> = (output: Stream<T>) => (() => void) | void;
 
+/**
+ * An observer's error() or complete() callback threw. Nobody can catch it (the
+ * stream carries on with its other observers), so it is printed.
+ */
+function reportObserverError(callback: 'error' | 'complete', error: unknown): void {
+  console.error(`[@oxog/pulse] stream observer ${callback}() failed:`, error);
+}
+
 class StreamImpl<T> implements Stream<T> {
   readonly id: symbol;
   private _disposed = false;
@@ -118,8 +126,8 @@ class StreamImpl<T> implements Stream<T> {
     for (const observer of this.observers) {
       try {
         observer.error?.(err);
-      } catch {
-        // Ignore observer errors
+      } catch (observerError) {
+        reportObserverError('error', observerError);
       }
     }
   }
@@ -135,8 +143,8 @@ class StreamImpl<T> implements Stream<T> {
     for (const observer of this.observers) {
       try {
         observer.complete?.();
-      } catch {
-        // Ignore observer errors
+      } catch (observerError) {
+        reportObserverError('complete', observerError);
       }
     }
 
@@ -172,16 +180,16 @@ class StreamImpl<T> implements Stream<T> {
     if (this._error) {
       try {
         obs.error?.(this._error);
-      } catch {
-        // Ignore
+      } catch (observerError) {
+        reportObserverError('error', observerError);
       }
     }
 
     if (this._completed) {
       try {
         obs.complete?.();
-      } catch {
-        // Ignore
+      } catch (observerError) {
+        reportObserverError('complete', observerError);
       }
     }
 
@@ -294,8 +302,8 @@ class StreamImpl<T> implements Stream<T> {
     if (observer?.error) {
       try {
         observer.error(err);
-      } catch {
-        // Ignore
+      } catch (observerError) {
+        reportObserverError('error', observerError);
       }
     } else {
       console.error('Stream error:', err);

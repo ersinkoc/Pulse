@@ -637,3 +637,33 @@ describe('stream-plugin', () => {
     });
   });
 });
+
+describe('Stream: throwing observer callbacks (F25)', () => {
+  it('prints errors thrown by error() and complete() observers', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = stream<number>();
+    const later = vi.fn();
+    failing.subscribe({
+      error: () => {
+        throw new Error('error observer failed');
+      },
+    });
+    failing.subscribe({ error: later });
+    failing.error(new Error('stream failed'));
+
+    const completing = stream<number>();
+    completing.subscribe({
+      complete: () => {
+        throw new Error('complete observer failed');
+      },
+    });
+    completing.complete();
+
+    expect(later).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls.map((c) => (c[1] as Error).message)).toEqual([
+      'error observer failed',
+      'complete observer failed',
+    ]);
+    error.mockRestore();
+  });
+});

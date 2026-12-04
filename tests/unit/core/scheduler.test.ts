@@ -394,3 +394,25 @@ describe('getScheduler', () => {
     expect(s1).not.toBe(s2);
   });
 });
+
+describe('Scheduler: effect cleanup errors (F26)', () => {
+  it('prints a throwing cleanup and still re-runs the effect', () => {
+    resetScheduler();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fn = vi.fn();
+    const effect = {
+      id: Symbol('effect'),
+      fn,
+      cleanup: () => {
+        throw new Error('cleanup failed');
+      },
+      disposed: false,
+    };
+
+    getScheduler().scheduleEffect(effect);
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith('[@oxog/pulse] Effect cleanup error:', expect.any(Error));
+    error.mockRestore();
+  });
+});

@@ -148,8 +148,9 @@ export class Scheduler {
     if (effect.cleanup) {
       try {
         effect.cleanup();
-      } catch {
-        // Ignore cleanup errors
+      } catch (error) {
+        // Reported as when the effect is disposed; the effect still re-runs
+        console.error('[@oxog/pulse] Effect cleanup error:', error);
       }
       effect.cleanup = null;
     }

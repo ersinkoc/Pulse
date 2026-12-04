@@ -408,3 +408,72 @@ describe('async onDestroy failures', () => {
     }
   });
 });
+
+describe('Kernel: a throwing plugin onError (F24)', () => {
+  it('does not stop unregister() and is printed', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const kernel = createPulse();
+    const events: string[] = [];
+    kernel.on('plugin:error', () => events.push('plugin:error'));
+    kernel.use({
+      name: 'p',
+      version: '1.0.0',
+      install() {},
+      onDestroy() {
+        throw new Error('destroy failed');
+      },
+      onError() {
+        throw new Error('onError failed');
+      },
+    });
+
+    expect(kernel.unregister('p')).toBe(true);
+
+    expect(kernel.listPlugins()).toEqual([]);
+    expect(events).toEqual(['plugin:error']);
+    expect((error.mock.calls[0]?.[1] as Error).message).toBe('onError failed');
+    error.mockRestore();
+  });
+
+  it('does not escape as an unhandled rejection for an async onDestroy', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    const kernel = createPulse();
+    kernel.use({
+      name: 'p',
+      version: '1.0.0',
+      install() {},
+      onDestroy: () => Promise.reject(new Error('destroy failed')),
+      onError() {
+        throw new Error('onError failed');
+      },
+    });
+
+    kernel.unregister('p');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+
+    expect(unhandled).not.toHaveBeenCalled();
+    expect((error.mock.calls[0]?.[1] as Error).message).toBe('onError failed');
+    error.mockRestore();
+  });
+
+  it('keeps the install error when onError throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const kernel = createPulse();
+    expect(() =>
+      kernel.use({
+        name: 'p',
+        version: '1.0.0',
+        install() {
+          throw new Error('install failed');
+        },
+        onError() {
+          throw new Error('onError failed');
+        },
+      })
+    ).toThrow('install failed');
+    error.mockRestore();
+  });
+});

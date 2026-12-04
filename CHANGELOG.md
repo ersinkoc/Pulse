@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A plugin `onError` that threw while handling a failing `onDestroy` stopped `unregister()` halfway: it threw the handler's error and left the plugin registered. With an async `onDestroy`, the handler's error became an unhandled promise rejection. During `use()` it replaced the install error and skipped the `'plugin:error'` event. The handler's error is now printed with `console.error`, and the unregister, the event and the original error are unaffected.
+- Errors thrown by a stream observer's `error()` or `complete()` callback, including an `error()` that was handling a throwing `next()`, were silently ignored. They are now printed with `console.error`; the other observers still run.
+- An effect cleanup that threw when the effect re-ran was silently ignored (only the cleanup run by `dispose()` was reported). It is now printed with `console.error` as well, and the effect still re-runs.
+
 ## [1.3.4] - 2026-12-04
 
 ### Fixed
